@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
-import { MODULES } from "@/data/modules";
+import { MODULES, type Module } from "@/data/modules";
 
 const CATEGORIES: Record<string, string[]> = {
   Clinical: ["OPD Management", "IPD Management", "OT Management", "Pathology Software"],
@@ -17,18 +17,19 @@ const FILTERS = ["All", "Clinical", "Administrative", "Support"] as const;
 type Filter = (typeof FILTERS)[number];
 
 /** Interactive tabbed module explorer with animated detail panel. */
-export function ModuleExplorer() {
+export function ModuleExplorer({ modules }: { modules?: Module[] }) {
   const reduced = useReducedMotion();
+  const MODULE_LIST = modules ?? MODULES;
   const [active, setActive] = useState(0);
   const [filter, setFilter] = useState<Filter>("All");
   const [showAll, setShowAll] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const visible = MODULES.filter((m) => filter === "All" || CATEGORIES[filter]?.includes(m.title));
-  const activeModule = MODULES[active]!;
+  const visible = MODULE_LIST.filter((m) => filter === "All" || CATEGORIES[filter]?.includes(m.title));
+  const activeModule = MODULE_LIST[active] ?? MODULE_LIST[0]!;
 
   const selectModule = (slug: string) => {
-    const idx = MODULES.findIndex((m) => m.slug === slug);
+    const idx = MODULE_LIST.findIndex((m) => m.slug === slug);
     if (idx >= 0) {
       setActive(idx);
       setShowAll(false);
@@ -36,7 +37,7 @@ export function ModuleExplorer() {
   };
 
   const step = (dir: 1 | -1) => {
-    setActive((prev) => (prev + dir + MODULES.length) % MODULES.length);
+    setActive((prev) => (prev + dir + MODULE_LIST.length) % MODULE_LIST.length);
     setShowAll(false);
   };
 
@@ -209,7 +210,7 @@ export function ModuleExplorer() {
               <span className="text-sm font-medium text-danphe-text" aria-live="polite">
                 <span className="font-bold text-danphe-primary">{String(active + 1).padStart(2, "0")}</span>
                 <span className="mx-1">/</span>
-                {String(MODULES.length).padStart(2, "0")}
+                {String(MODULE_LIST.length).padStart(2, "0")}
               </span>
               <div className="flex gap-2">
                 <button

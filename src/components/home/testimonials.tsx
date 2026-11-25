@@ -60,12 +60,14 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
   );
 }
 
-export function Testimonials() {
+export function Testimonials({ testimonials }: { testimonials?: Testimonial[] }) {
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const touchStart = useRef<number | null>(null);
-  const n = TESTIMONIALS.length;
+  const LIST = testimonials ?? TESTIMONIALS;
+  const n = LIST.length;
+  const current = LIST[active % n]!;
 
   const stop = useCallback(() => {
     if (timer.current) {
@@ -143,12 +145,12 @@ export function Testimonials() {
               className="grid gap-6 md:grid-cols-3"
             >
               {window3.map((idx) => (
-                <div key={TESTIMONIALS[idx]!.name} className="hidden md:block">
-                  <TestimonialCard testimonial={TESTIMONIALS[idx]!} />
+                <div key={LIST[idx]!.name} className="hidden md:block">
+                  <TestimonialCard testimonial={LIST[idx]!} />
                 </div>
               ))}
               <div className="mx-auto w-full max-w-md md:hidden">
-                <TestimonialCard testimonial={TESTIMONIALS[active]!} />
+                <TestimonialCard testimonial={current} />
               </div>
             </motion.div>
           </AnimatePresence>

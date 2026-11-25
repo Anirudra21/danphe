@@ -1,9 +1,5 @@
 import type { NextConfig } from "next";
 
-const supabaseProjectRef = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-  : "jzocixgehzbzqbwkfzil.supabase.co";
-
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -19,11 +15,11 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
       // Tailwind + framer-motion inject inline styles
       "style-src 'self' 'unsafe-inline'",
-      `img-src 'self' data: blob: https://${supabaseProjectRef}`,
+      "img-src 'self' data: blob:",
       "font-src 'self' data:",
       // Google Maps embed used on the contact page
       "frame-src 'self' https://www.google.com https://maps.google.com",
-      `connect-src 'self' https://${supabaseProjectRef}`,
+      "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -34,19 +30,16 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // The sandbox preview proxy serves the dev server from a different origin.
+  allowedDevOrigins: ["*.space-z.ai"],
   typescript: {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  // All media (uploaded and static) is served from this origin - no remote
+  // image hosts are allowed.
   images: {
-    // Only the project's own Supabase storage hostname is allowed as a remote
-    // image source (uploaded logos/module images resolve to this host).
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: supabaseProjectRef,
-      },
-    ],
+    remotePatterns: [],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

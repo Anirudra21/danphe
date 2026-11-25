@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { PageHero } from "@/components/shared/page-hero";
 import { ModuleGrid } from "@/components/solutions/module-grid";
-import { ADDITIONAL_MODULES, PLATFORM_PLANS } from "@/data/additional-modules";
+import { getAdditionalModules, getModules, getPlans } from "@/lib/content";
 
 export const metadata: Metadata = {
   description:
@@ -11,7 +11,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/solutions" },
 };
 
-export default function SolutionsPage() {
+export default async function SolutionsPage() {
+  // Modules, additional modules and plans come from the database (editable
+  // in the admin); static data is the fallback.
+  const [modules, additionalModules, plans] = await Promise.all([
+    getModules(),
+    getAdditionalModules(),
+    getPlans(),
+  ]);
   return (
     <>
       <PageHero
@@ -21,7 +28,7 @@ export default function SolutionsPage() {
       />
 
       {/* Explore our HIMS Module */}
-      <ModuleGrid />
+      <ModuleGrid modules={modules} />
 
       {/* Additional Modules */}
       <section className="bg-danphe-bg-light py-16 sm:py-20">
@@ -30,7 +37,7 @@ export default function SolutionsPage() {
             <h2 className="text-2xl font-bold text-danphe-primary sm:text-3xl">Additional Modules</h2>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {ADDITIONAL_MODULES.map((m) => (
+            {additionalModules.map((m) => (
               <div
                 key={m.title}
                 className="flex h-full flex-col gap-6 rounded-xl border border-danphe-border bg-card py-6 shadow-sm"
@@ -58,7 +65,7 @@ export default function SolutionsPage() {
             </p>
           </div>
           <div className="grid gap-8 lg:grid-cols-2">
-            {PLATFORM_PLANS.map((plan) => (
+            {plans.map((plan) => (
               <div
                 key={plan.name}
                 className={

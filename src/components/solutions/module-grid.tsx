@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import { MODULES } from "@/data/modules";
+import { MODULES, type Module } from "@/data/modules";
 
 /** Grid of the nine core HIMS module cards with staggered reveal. */
-export function ModuleGrid() {
+export function ModuleGrid({ modules }: { modules?: Module[] }) {
   const reduced = useReducedMotion();
+  const LIST = modules ?? MODULES;
   return (
     <section className="bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4">
@@ -18,7 +19,7 @@ export function ModuleGrid() {
           <p className="mt-3 text-danphe-text-light">Precision in Healthcare Information Management</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULES.map((m, i) => (
+          {LIST.map((m, i) => (
             <motion.div
               key={m.slug}
               initial={reduced ? undefined : { opacity: 0, y: 24 }}

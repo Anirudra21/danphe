@@ -1,11 +1,9 @@
-// Prisma schema - Danphe Health admin dashboard
+// Prisma schema - Danphe Health website + admin dashboard
 //
-// LOCAL DEV (this sandbox):  provider = sqlite, url = env("DATABASE_URL")
-//   The dev database lives at db/custom.db and is pushed with `bun run db:push`.
-// PRODUCTION (Supabase):     use prisma/supabase/schema.prisma instead, which is
-//   the identical model set with provider = "postgresql", url = env("DATABASE_URL")
-//   (pooler on 6543) and directUrl = env("DIRECT_URL"). See README.md for the
-//   `prisma migrate deploy` workflow. Keep both files in sync.
+// Database: SQLite (file at db/custom.db, path from DATABASE_URL).
+//   - Apply the schema: bun run db:push
+//   - Generate the client: bun run db:generate
+//   - Seed all content:  bun run db:seed
 
 generator client {
   provider = "prisma-client-js"

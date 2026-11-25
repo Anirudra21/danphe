@@ -3,8 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarCheck, Check } from "lucide-react";
-import { MODULES, getModule } from "@/data/modules";
+import { MODULES } from "@/data/modules";
 import { FaqAccordion } from "@/components/shared/faq-accordion";
+import { getModules, getModuleFaqs, getFaqs } from "@/lib/content";
+import { sanitizeModuleDescription } from "@/lib/module-server";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -16,24 +18,33 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const mod = getModule(slug);
+  const modules = await getModules();
+  const mod = modules.find((m) => m.slug === slug);
   if (!mod) return {};
+  const descriptionText = mod.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   return {
     title: mod.title,
-    description: mod.description.slice(0, 158),
+    description: descriptionText.slice(0, 158),
     alternates: { canonical: `/solution/${mod.slug}` },
     openGraph: {
       title: `${mod.title} - Danphe Health`,
       description: mod.tagline,
-      images: [{ url: mod.image, alt: mod.title }],
+      images: [{ url: mod.image, alt: mod.imageAlt || mod.title }],
     },
   };
 }
 
 export default async function SolutionDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const mod = getModule(slug);
+  const [modules, moduleFaqs] = await Promise.all([getModules(), getModuleFaqs(slug)]);
+  const mod = modules.find((m) => m.slug === slug);
   if (!mod) notFound();
+
+  // The admin description is sanitized rich text (HTML); the static fallback
+  // is plain text. Sanitize on output so only the allow-listed tags render.
+  const descriptionHtml = sanitizeModuleDescription(mod.description);
+  // Fall back to the global FAQs when this module has none of its own.
+  const faqs = moduleFaqs.length > 0 ? moduleFaqs : await getFaqs();
 
   return (
     <>
@@ -75,7 +86,10 @@ export default async function SolutionDetailPage({ params }: PageProps) {
         <div className="mx-auto max-w-7xl px-4">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <div>
-              <p className="mb-6 leading-relaxed text-danphe-text">{mod.description}</p>
+              <div
+                className="mb-6 leading-relaxed text-danphe-text [&_p]:mb-3 [&_p:last-child]:mb-0"
+                dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+              />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
                   className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-danphe-primary px-4 py-2 text-sm font-medium text-white transition-all hover:bg-danphe-primary-light"
@@ -89,7 +103,7 @@ export default async function SolutionDetailPage({ params }: PageProps) {
             <div className="relative aspect-[16/10] overflow-hidden rounded-2xl shadow-xl">
               <Image
                 src={mod.image}
-                alt={mod.title}
+                alt={mod.imageAlt || mod.title}
                 loading="lazy"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -130,7 +144,7 @@ export default async function SolutionDetailPage({ params }: PageProps) {
             <div className="mx-auto mb-4 h-1 w-12 rounded-full bg-danphe-accent" aria-hidden />
             <h2 className="text-2xl font-bold text-danphe-primary sm:text-3xl">FAQ&apos;s</h2>
           </div>
-          <FaqAccordion />
+          <FaqAccordion questions={faqs} />
           <p className="mt-10 text-center text-sm text-danphe-text-light">
             Still have a questions? If you cannot find answer to your question in our FAQ, you can always{" "}
             <Link href="/contact" className="font-medium text-danphe-accent hover:underline">

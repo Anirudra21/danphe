@@ -35,15 +35,16 @@ function ClientCard({ client }: { client: Client }) {
   );
 }
 
-export function ClientsGrid() {
+export function ClientsGrid({ clients }: { clients?: Client[] }) {
   const reduced = useReducedMotion();
   const [query, setQuery] = useState("");
+  const LIST = clients ?? CLIENTS;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return CLIENTS;
-    return CLIENTS.filter((c) => c.name.toLowerCase().includes(q));
-  }, [query]);
+    if (!q) return LIST;
+    return LIST.filter((c) => c.name.toLowerCase().includes(q));
+  }, [query, LIST]);
 
   return (
     <section className="bg-white py-16 sm:py-20">

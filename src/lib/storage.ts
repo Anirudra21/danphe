@@ -1,41 +1,19 @@
 import "server-only";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 
 /**
- * Storage abstraction for admin-uploaded media.
+ * Storage abstraction for admin-uploaded media (local-disk implementation).
  *
- * - With SUPABASE_SECRET_KEY configured -> Supabase Storage (bucket from
- *   SUPABASE_STORAGE_BUCKET, public-read, folder-organized).
- * - Without it (local dev) -> the local disk under public/uploads, served as
- *   /uploads/... Both modes expose the same upload/delete/getPublicUrl API.
+ * Uploads are optimized to WebP (with thumbnails) via sharp and stored under
+ * public/uploads/<folder>/..., served directly as /uploads/... static files.
+ * Only the storage path and public URL are persisted in the database.
  *
- * Only the server-side secret client is ever created here; the browser never
- * sees the secret key. The static assets shipped in /public keep being served
- * locally and are registered in the MediaAsset table by the seed script.
+ * The API surface (upload / remove / getPublicUrl) mirrors what a hosted
+ * object storage would expose, so swapping the backend later is a drop-in
+ * change confined to this file.
  */
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? "";
-export const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET ?? "media";
-
-let cachedClient: SupabaseClient | null = null;
-
-export function supabaseAdmin(): SupabaseClient | null {
-  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return null;
-  if (!cachedClient) {
-    cachedClient = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
-  return cachedClient;
-}
-
-export function isSupabaseStorageMode(): boolean {
-  return supabaseAdmin() !== null;
-}
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -69,6 +47,7 @@ function magicOk(buffer: Buffer, mime: string, kind: UploadKind): boolean {
   return false;
 }
 
+/** Server-side validation of file type, size and magic bytes. */
 export function validateUpload(buffer: Buffer, mime: string, kind: UploadKind): void {
   if (buffer.length === 0) throw new StorageError("The file is empty");
   if (buffer.length > MAX_SIZES[kind]) {
@@ -149,6 +128,11 @@ export interface UploadResult {
   height: number;
 }
 
+/**
+ * Validates and stores a file. Images are re-encoded to WebP (max 1600px) with
+ * a 400px thumbnail; PDFs are stored as-is. `folder` becomes the first path
+ * segment under public/uploads/.
+ */
 export async function upload(
   buffer: Buffer,
   originalName: string,
@@ -157,39 +141,16 @@ export async function upload(
   kind: UploadKind
 ): Promise<UploadResult> {
   validateUpload(buffer, mimeType, kind);
-
-  const client = supabaseAdmin();
+  // Never trust the client folder: single safe segment.
+  const safeFolder = folder.replace(/[^a-z0-9-]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "uploads";
 
   if (kind === "image") {
     const optimized = await optimizeImage(buffer);
     const name = slugifyFilename(originalName);
-    const mainPath = `${folder}/${name}.webp`;
+    const mainPath = `${safeFolder}/${name}.webp`;
     const thumbPath = thumbPathOf(mainPath);
     const size = optimized.main.length;
 
-    if (client) {
-      const { error: e1 } = await client.storage
-        .from(SUPABASE_BUCKET)
-        .upload(mainPath, optimized.main, { contentType: "image/webp", upsert: false });
-      if (e1) throw new StorageError(`Supabase upload failed: ${e1.message}`);
-      // Thumbnails are best-effort.
-      await client.storage
-        .from(SUPABASE_BUCKET)
-        .upload(thumbPath, optimized.thumb, { contentType: "image/webp", upsert: false });
-
-      return {
-        path: mainPath,
-        publicUrl: publicUrlFor(mainPath),
-        thumbPath,
-        thumbUrl: publicUrlFor(thumbPath),
-        mimeType: "image/webp",
-        size,
-        width: optimized.width,
-        height: optimized.height,
-      };
-    }
-
-    // Local disk fallback (development)
     await writeLocal(mainPath, optimized.main);
     await writeLocal(thumbPath, optimized.thumb);
     return {
@@ -206,15 +167,8 @@ export async function upload(
 
   // PDFs are stored as-is.
   const name = slugifyFilename(originalName);
-  const pdfPath = `${folder}/${name}.pdf`;
-  if (client) {
-    const { error } = await client.storage
-      .from(SUPABASE_BUCKET)
-      .upload(pdfPath, buffer, { contentType: "application/pdf", upsert: false });
-    if (error) throw new StorageError(`Supabase upload failed: ${error.message}`);
-  } else {
-    await writeLocal(pdfPath, buffer);
-  }
+  const pdfPath = `${safeFolder}/${name}.pdf`;
+  await writeLocal(pdfPath, buffer);
   return {
     path: pdfPath,
     publicUrl: publicUrlFor(pdfPath),
@@ -227,21 +181,13 @@ export async function upload(
   };
 }
 
+/** Resolves the public URL for a stored path (local static mount). */
 export function publicUrlFor(pathStr: string): string {
-  const client = supabaseAdmin();
-  if (client) {
-    const { data } = client.storage.from(SUPABASE_BUCKET).getPublicUrl(pathStr);
-    return data.publicUrl;
-  }
   return `/uploads/${pathStr}`;
 }
 
+/** Deletes a stored file (missing files are ignored). */
 export async function remove(pathStr: string): Promise<void> {
-  const client = supabaseAdmin();
-  if (client) {
-    await client.storage.from(SUPABASE_BUCKET).remove([pathStr]);
-    return;
-  }
   const abs = localAbs(pathStr);
   try {
     await unlink(abs);

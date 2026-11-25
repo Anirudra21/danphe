@@ -4,17 +4,18 @@ import { useRef } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { MapPin, Globe as GlobeIcon } from "lucide-react";
 import { Globe3D } from "./globe-3d";
-import { ACTIVE_REGIONS, GLOBE_COUNTRIES } from "@/data/countries";
+import { GLOBE_COUNTRIES, type GlobeCountry } from "@/data/countries";
 import { CountUp } from "@/components/shared/count-up";
 
-const NEPAL = GLOBE_COUNTRIES[0]!;
-
-export function GlobeSection() {
+export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, margin: "-50px" });
 
-  const sorted = [...ACTIVE_REGIONS].sort((a, b) => {
+  const LIST = countries ?? GLOBE_COUNTRIES;
+  const NEPAL = LIST.find((c) => c.name === "Nepal") ?? LIST[0]!;
+  const regions = LIST.map(({ name, metric }) => ({ name, metric }));
+  const sorted = [...regions].sort((a, b) => {
     const num = (s: string) => parseInt(s.replace(/\D/g, ""), 10) || 0;
     return num(b.metric) - num(a.metric);
   });
@@ -57,7 +58,7 @@ export function GlobeSection() {
                   <p className="text-[11px] font-medium text-danphe-accent">Headquarters</p>
                 </div>
               </div>
-              <p className="font-heading text-2xl font-bold text-danphe-primary">60+ Hospitals</p>
+              <p className="font-heading text-2xl font-bold text-danphe-primary">{NEPAL.metric}</p>
               <p className="mt-1 text-[11px] text-danphe-text/50">Hospitals &amp; Health Institutions</p>
             </div>
 
@@ -72,7 +73,7 @@ export function GlobeSection() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <p className="font-heading text-2xl font-bold text-danphe-primary">
-                    <CountUp end={11} duration={1800} suffix="+" />
+                    <CountUp end={Math.max(LIST.length, 1)} duration={1800} suffix="+" />
                   </p>
                   <p className="text-[11px] text-danphe-text/70">Countries Served</p>
                 </div>
@@ -126,7 +127,7 @@ export function GlobeSection() {
             transition={{ duration: 0.7 }}
             data-globe-container
           >
-            <Globe3D />
+            <Globe3D countries={LIST} />
           </motion.div>
         </div>
       </div>

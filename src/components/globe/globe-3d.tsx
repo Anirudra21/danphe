@@ -43,7 +43,8 @@ const ATMO_FRAGMENT = `
   }
 `;
 
-export function Globe3D() {
+export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
+  const COUNTRIES = countries ?? GLOBE_COUNTRIES;
   const containerRef = useRef<HTMLDivElement>(null);
   const inViewRef = useRef(false);
   const [hover, setHover] = useState<HoverInfo | null>(null);
@@ -151,7 +152,7 @@ export function Globe3D() {
     const countryByMesh = new Map<number, GlobeCountry>();
     const glowTextures: THREE.Texture[] = [];
 
-    GLOBE_COUNTRIES.forEach((country) => {
+    COUNTRIES.forEach((country) => {
       const highlighted = country.name === "Nepal";
       const pos = latLngToVector3(country.lat, country.lng);
       const group = new THREE.Group();
@@ -451,7 +452,7 @@ export function Globe3D() {
       role="img"
       aria-label="Interactive 3D globe showing Danphe Health presence across countries"
     >
-      {!webglOk && <Globe2DFallback />}
+      {!webglOk && <Globe2DFallback countries={COUNTRIES} />}
 
       {/* Loading indicator */}
       {!loaded && webglOk && (
@@ -514,12 +515,13 @@ export function Globe3D() {
 }
 
 /** Simple 2D fallback when WebGL is unavailable. */
-function Globe2DFallback() {
+function Globe2DFallback({ countries }: { countries: GlobeCountry[] }) {
+  const COUNTRIES = countries;
   return (
     <div className="absolute inset-0 flex items-center justify-center" aria-label="World map fallback">
       <div className="relative aspect-square h-[86%] rounded-full bg-gradient-to-br from-danphe-primary to-danphe-accent shadow-premium-lg">
         <div className="absolute inset-3 rounded-full border border-white/20" aria-hidden />
-        {GLOBE_COUNTRIES.map((c) => {
+        {COUNTRIES.map((c) => {
           const x = ((c.lng + 180) / 360) * 100;
           const y = ((90 - c.lat) / 180) * 100;
           return (

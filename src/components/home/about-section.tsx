@@ -11,8 +11,9 @@ const POINTS = [
   "Availability of information's in right product will help in right decision making",
 ];
 
-export function AboutSection() {
+export function AboutSection({ points }: { points?: string[] }) {
   const reduced = useReducedMotion();
+  const POINT_LIST = points ?? POINTS;
   return (
     <section className="relative overflow-x-hidden bg-white py-20 md:py-28" aria-label="Our Value Proposition">
       <div className="dot-pattern-light pointer-events-none absolute inset-0" aria-hidden />
@@ -51,7 +52,7 @@ export function AboutSection() {
               <div className="mt-4 h-1 w-20 rounded-full bg-gradient-to-r from-danphe-accent to-danphe-primary-light" />
             </motion.div>
 
-            {POINTS.map((point, i) => (
+            {POINT_LIST.map((point, i) => (
               <motion.div
                 key={point}
                 className="glass cursor-default rounded-2xl p-5 shadow-premium"

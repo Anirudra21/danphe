@@ -3,6 +3,7 @@
 /**
  * Small fetch helper for the admin APIs. Throws Error(message) on failure so
  * callers can surface toasts. All admin routes answer { ok, ... } | { error }.
+ * The parsed error body is attached as `err.data` (e.g. { usages } on 409).
  */
 export async function adminFetch<T = unknown>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -22,8 +23,9 @@ export async function adminFetch<T = unknown>(url: string, init?: RequestInit): 
       (data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string"
         ? (data as { error: string }).error
         : null) ?? `Request failed (${res.status})`;
-    const err = new Error(msg) as Error & { status?: number };
+    const err = new Error(msg) as Error & { status?: number; data?: unknown };
     err.status = res.status;
+    err.data = data;
     throw err;
   }
   return data as T;

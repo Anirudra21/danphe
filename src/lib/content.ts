@@ -47,6 +47,16 @@ export function revalidateContent(tags: ContentTag[]): void {
   }
 }
 
+/** Runs a DB read, falling back to static data when the DB is unreachable. */
+async function safeRead<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read();
+  } catch (err) {
+    console.error("[content] database read failed, serving static fallback:", err);
+    return fallback;
+  }
+}
+
 function parseJsonArray(value: string): string[] {
   try {
     const parsed = JSON.parse(value);
@@ -69,35 +79,39 @@ function parseJson<T>(value: string, fallback: T): T {
 // ---------------------------------------------------------------------------
 
 async function loadCoreModules(): Promise<ModuleShape[]> {
-  const rows = await db.module.findMany({
-    where: { category: "CORE", published: true },
-    orderBy: { order: "asc" },
-  });
-  if (rows.length === 0) return MODULES;
-  return rows.map((m) => ({
-    slug: m.slug,
-    title: m.title,
-    tagline: m.tagline,
-    description: m.description || m.descriptionText,
-    icon: m.iconPath,
-    image: m.imagePath,
-    imageAlt: m.imageAlt,
-    features: parseJsonArray(m.features),
-    keyFeatures: parseJsonArray(m.keyFeatures),
-  }));
+  return safeRead(async () => {
+    const rows = await db.module.findMany({
+      where: { category: "CORE", published: true },
+      orderBy: { order: "asc" },
+    });
+    if (rows.length === 0) return MODULES;
+    return rows.map((m) => ({
+      slug: m.slug,
+      title: m.title,
+      tagline: m.tagline,
+      description: m.description || m.descriptionText,
+      icon: m.iconPath,
+      image: m.imagePath,
+      imageAlt: m.imageAlt,
+      features: parseJsonArray(m.features),
+      keyFeatures: parseJsonArray(m.keyFeatures),
+    }));
+  }, MODULES);
 }
 
 async function loadAdditionalModules(): Promise<AdditionalModule[]> {
-  const rows = await db.module.findMany({
-    where: { category: "ADDITIONAL", published: true },
-    orderBy: { order: "asc" },
-  });
-  if (rows.length === 0) return ADDITIONAL_MODULES;
-  return rows.map((m) => ({
-    title: m.title,
-    description: m.descriptionText || stripHtml(m.description),
-    icon: (m.iconPath || "radiology") as AdditionalModule["icon"],
-  }));
+  return safeRead(async () => {
+    const rows = await db.module.findMany({
+      where: { category: "ADDITIONAL", published: true },
+      orderBy: { order: "asc" },
+    });
+    if (rows.length === 0) return ADDITIONAL_MODULES;
+    return rows.map((m) => ({
+      title: m.title,
+      description: m.descriptionText || stripHtml(m.description),
+      icon: (m.iconPath || "radiology") as AdditionalModule["icon"],
+    }));
+  }, ADDITIONAL_MODULES);
 }
 
 export const getModules = unstable_cache(loadCoreModules, ["public-modules"], {
@@ -119,60 +133,64 @@ function stripHtml(html: string): string {
 // ---------------------------------------------------------------------------
 
 export const getClients = unstable_cache(
-  async (): Promise<ClientShape[]> => {
-    const rows = await db.client.findMany({ orderBy: { order: "asc" } });
-    if (rows.length === 0) return CLIENTS;
-    return rows.map((c) => ({
-      name: c.name,
-      ...(c.logoPath ? { logo: c.logoPath } : {}),
-    }));
-  },
+  async (): Promise<ClientShape[]> =>
+    safeRead(async () => {
+      const rows = await db.client.findMany({ orderBy: { order: "asc" } });
+      if (rows.length === 0) return CLIENTS;
+      return rows.map((c) => ({
+        name: c.name,
+        ...(c.logoPath ? { logo: c.logoPath } : {}),
+      }));
+    }, CLIENTS),
   ["public-clients"],
   { tags: ["clients"] }
 );
 
 export const getMarqueeClients = unstable_cache(
-  async (): Promise<ClientShape[]> => {
-    const rows = await db.client.findMany({
-      where: { showInMarquee: true },
-      orderBy: { order: "asc" },
-    });
-    if (rows.length === 0) return CLIENTS;
-    return rows.map((c) => ({
-      name: c.name,
-      ...(c.logoPath ? { logo: c.logoPath } : {}),
-    }));
-  },
+  async (): Promise<ClientShape[]> =>
+    safeRead(async () => {
+      const rows = await db.client.findMany({
+        where: { showInMarquee: true },
+        orderBy: { order: "asc" },
+      });
+      if (rows.length === 0) return CLIENTS;
+      return rows.map((c) => ({
+        name: c.name,
+        ...(c.logoPath ? { logo: c.logoPath } : {}),
+      }));
+    }, CLIENTS),
   ["public-marquee-clients"],
   { tags: ["clients"] }
 );
 
 export const getTestimonials = unstable_cache(
-  async (): Promise<TestimonialShape[]> => {
-    const rows = await db.testimonial.findMany({
-      where: { active: true },
-      orderBy: { order: "asc" },
-    });
-    if (rows.length === 0) return TESTIMONIALS;
-    return rows.map((t) => ({
-      name: t.name,
-      logo: t.logoPath,
-      quote: t.quote,
-    }));
-  },
+  async (): Promise<TestimonialShape[]> =>
+    safeRead(async () => {
+      const rows = await db.testimonial.findMany({
+        where: { active: true },
+        orderBy: { order: "asc" },
+      });
+      if (rows.length === 0) return TESTIMONIALS;
+      return rows.map((t) => ({
+        name: t.name,
+        logo: t.logoPath,
+        quote: t.quote,
+      }));
+    }, TESTIMONIALS),
   ["public-testimonials"],
   { tags: ["testimonials"] }
 );
 
 export const getFaqs = unstable_cache(
-  async (): Promise<FAQ[]> => {
-    const rows = await db.faq.findMany({
-      where: { scope: "GLOBAL" },
-      orderBy: { order: "asc" },
-    });
-    if (rows.length === 0) return FAQS;
-    return rows.map((f) => ({ question: f.question, answer: f.answer }));
-  },
+  async (): Promise<FAQ[]> =>
+    safeRead(async () => {
+      const rows = await db.faq.findMany({
+        where: { scope: "GLOBAL" },
+        orderBy: { order: "asc" },
+      });
+      if (rows.length === 0) return FAQS;
+      return rows.map((f) => ({ question: f.question, answer: f.answer }));
+    }, FAQS),
   ["public-faqs"],
   { tags: ["faqs"] }
 );
@@ -194,49 +212,50 @@ export async function getModuleFaqs(slug: string): Promise<FAQ[]> {
 // ---------------------------------------------------------------------------
 
 export const getGlobeCountries = unstable_cache(
-  async (): Promise<GlobeCountry[]> => {
-    const rows = await db.globeMarker.findMany({ orderBy: { order: "asc" } });
-    if (rows.length === 0) return GLOBE_COUNTRIES;
-    return rows.map((g) => ({
-      name: g.name,
-      lat: g.lat,
-      lng: g.lng,
-      metric: g.metric,
-      type: (g.type === "Partner" ? "Partner" : "Hospital") as GlobeCountry["type"],
-    }));
-  },
+  async (): Promise<GlobeCountry[]> =>
+    safeRead(async () => {
+      const rows = await db.globeMarker.findMany({ orderBy: { order: "asc" } });
+      if (rows.length === 0) return GLOBE_COUNTRIES;
+      return rows.map((g) => ({
+        name: g.name,
+        lat: g.lat,
+        lng: g.lng,
+        metric: g.metric,
+        type: (g.type === "Partner" ? "Partner" : "Hospital") as GlobeCountry["type"],
+      }));
+    }, GLOBE_COUNTRIES),
   ["public-globe"],
   { tags: ["globe"] }
 );
 
 export const getPlans = unstable_cache(
-  async (): Promise<PlatformPlan[]> => {
-    const rows = await db.pricingPlan.findMany({ orderBy: { order: "asc" } });
-    if (rows.length === 0) return PLATFORM_PLANS;
-    return rows.map((p) => ({
-      name: p.name,
-      ...(p.description ? { description: p.description } : {}),
-      ...(p.highlight ? { highlight: true } : {}),
-      items: parseJsonArray(p.features),
-    }));
-  },
+  async (): Promise<PlatformPlan[]> =>
+    safeRead(async () => {
+      const rows = await db.pricingPlan.findMany({ orderBy: { order: "asc" } });
+      if (rows.length === 0) return PLATFORM_PLANS;
+      return rows.map((p) => ({
+        name: p.name,
+        ...(p.description ? { description: p.description } : {}),
+        ...(p.highlight ? { highlight: true } : {}),
+        items: parseJsonArray(p.features),
+      }));
+    }, PLATFORM_PLANS),
   ["public-plans"],
   { tags: ["pricing"] }
 );
 
+const STATIC_DOWNLOADS: Record<string, { name: string; path: string }> = {
+  brochure: { name: "Danphe HMIS Brochure", path: "/downloads/danphe-hmis-brochure.pdf" },
+  presentation: { name: "Danphe Presentation", path: "/downloads/danphe-presentation.pdf" },
+};
+
 export const getDownload = unstable_cache(
-  async (slug: string): Promise<{ name: string; path: string } | null> => {
-    const row = await db.download.findUnique({ where: { slug } });
-    if (!row || !row.path) {
-      return (
-        {
-          brochure: { name: "Danphe HMIS Brochure", path: "/downloads/danphe-hmis-brochure.pdf" },
-          presentation: { name: "Danphe Presentation", path: "/downloads/danphe-presentation.pdf" },
-        } as Record<string, { name: string; path: string }>
-      )[slug] ?? null;
-    }
-    return { name: row.name, path: row.path };
-  },
+  async (slug: string): Promise<{ name: string; path: string } | null> =>
+    safeRead(async () => {
+      const row = await db.download.findUnique({ where: { slug } });
+      if (!row || !row.path) return STATIC_DOWNLOADS[slug] ?? null;
+      return { name: row.name, path: row.path };
+    }, STATIC_DOWNLOADS[slug] ?? null),
   ["public-downloads"],
   { tags: ["downloads"] }
 );
@@ -263,11 +282,10 @@ export interface HeroContent {
 
 export const DEFAULT_HERO: HeroContent = {
   badge: "Open-Source  •  Enterprise-Grade  •  HMIS/EMR/EHR",
-  heading: "Precision in Healthcare Information Management",
-  subtitle:
-    "DANPHE Health is a complete solution for HIMS with EMR, offering precision in healthcare information management.",
+  heading: "Enterprise-Grade, Open-Source Hospital Management System",
+  subtitle: "Complete HIMS with Integrated EMR & EHR — Trusted by 60+ Hospitals",
   ctaPrimary: { label: "Schedule a Demo", href: "/schedule-a-demo" },
-  ctaSecondary: { label: "Download Brochure", href: "/downloads/danphe-hmis-brochure.pdf" },
+  ctaSecondary: { label: "Explore Solutions", href: "/solutions" },
   stats: [
     { icon: "Building2", value: 60, suffix: "+", label: "Hospitals" },
     { icon: "Layers", value: 9, suffix: "+", label: "Integrated Modules" },
@@ -277,16 +295,17 @@ export const DEFAULT_HERO: HeroContent = {
 };
 
 export const getHeroContent = unstable_cache(
-  async (): Promise<HeroContent> => {
-    const row = await db.homeSection.findUnique({ where: { key: "hero" } });
-    if (!row) return DEFAULT_HERO;
-    const parsed = parseJson<Partial<HeroContent>>(row.content, {});
-    return {
-      ...DEFAULT_HERO,
-      ...parsed,
-      stats: Array.isArray(parsed.stats) && parsed.stats.length > 0 ? parsed.stats : DEFAULT_HERO.stats,
-    };
-  },
+  async (): Promise<HeroContent> =>
+    safeRead(async () => {
+      const row = await db.homeSection.findUnique({ where: { key: "hero" } });
+      if (!row) return DEFAULT_HERO;
+      const parsed = parseJson<Partial<HeroContent>>(row.content, {});
+      return {
+        ...DEFAULT_HERO,
+        ...parsed,
+        stats: Array.isArray(parsed.stats) && parsed.stats.length > 0 ? parsed.stats : DEFAULT_HERO.stats,
+      };
+    }, DEFAULT_HERO),
   ["public-hero"],
   { tags: ["homepage"] }
 );
@@ -298,12 +317,70 @@ export interface SectionMeta {
 }
 
 export const getHomeSections = unstable_cache(
-  async (): Promise<SectionMeta[]> => {
-    const rows = await db.homeSection.findMany({ orderBy: { order: "asc" } });
-    if (rows.length === 0) return [];
-    return rows.map((r) => ({ key: r.key, visible: r.visible, order: r.order }));
-  },
+  async (): Promise<SectionMeta[]> =>
+    safeRead(async () => {
+      const rows = await db.homeSection.findMany({ orderBy: { order: "asc" } });
+      if (rows.length === 0) return [];
+      return rows.map((r) => ({ key: r.key, visible: r.visible, order: r.order }));
+    }, []),
   ["public-home-sections"],
+  { tags: ["homepage"] }
+);
+
+export interface AboutContent {
+  points: string[];
+}
+
+export const DEFAULT_ABOUT: AboutContent = {
+  points: [
+    "Helping our customer to take lead in their business using Information Technology",
+    "Time tested products to increase customer operational efficiency immediately",
+    "Availability of information's in right product will help in right decision making",
+  ],
+};
+
+export const getAboutContent = unstable_cache(
+  async (): Promise<AboutContent> =>
+    safeRead(async () => {
+      const row = await db.homeSection.findUnique({ where: { key: "about" } });
+      if (!row) return DEFAULT_ABOUT;
+      const parsed = parseJson<Partial<AboutContent>>(row.content, {});
+      const points = Array.isArray(parsed.points)
+        ? parsed.points.filter((p): p is string => typeof p === "string" && p.length > 0)
+        : [];
+      return points.length > 0 ? { points } : DEFAULT_ABOUT;
+    }, DEFAULT_ABOUT),
+  ["public-about"],
+  { tags: ["homepage"] }
+);
+
+export interface CtaContent {
+  badge: string;
+  heading: string;
+  text: string;
+}
+
+export const DEFAULT_CTA: CtaContent = {
+  badge: "Transform Your Healthcare Operations",
+  heading: "Subscribe for a Transformative Demo of Our Cutting-Edge Solutions!",
+  text: "Subscribe now for a personalized demo and unlock the future with innovative solutions tailored to enhance efficiency and elevate your overall experience.",
+};
+
+export const getCtaContent = unstable_cache(
+  async (): Promise<CtaContent> =>
+    safeRead(async () => {
+      const row = await db.homeSection.findUnique({ where: { key: "cta" } });
+      if (!row) return DEFAULT_CTA;
+      const parsed = parseJson<Record<string, unknown>>(row.content, {});
+      const pick = (k: string, d: string) =>
+        typeof parsed[k] === "string" && parsed[k] !== "" ? (parsed[k] as string) : d;
+      return {
+        badge: pick("badge", DEFAULT_CTA.badge),
+        heading: pick("heading", DEFAULT_CTA.heading),
+        text: pick("text", DEFAULT_CTA.text),
+      };
+    }, DEFAULT_CTA),
+  ["public-cta"],
   { tags: ["homepage"] }
 );
 
@@ -326,6 +403,8 @@ export interface SiteSettings {
   mapEmbed: string;
   socials: SocialLink[];
   maintenanceMode: boolean;
+  logo: string;
+  favicon: string;
   seo: { title: string; description: string; ogImage: string };
 }
 
@@ -344,6 +423,8 @@ const SETTING_DEFAULTS: SiteSettings = {
   mapEmbed: SITE.mapEmbed,
   socials: [...SITE.socials],
   maintenanceMode: false,
+  logo: "/images/brand/logo.png",
+  favicon: "/favicon.ico",
   seo: {
     title: "Danphe Health - a complete solution for HIMS with EMR",
     description: SITE.description,
@@ -352,33 +433,39 @@ const SETTING_DEFAULTS: SiteSettings = {
 };
 
 export const getSettings = unstable_cache(
-  async (): Promise<SiteSettings> => {
-    const rows = await db.siteSetting.findMany();
-    const map = new Map(rows.map((r) => [r.key, r.value] as const));
-    const str = (k: string, d: string) => (map.has(k) && map.get(k) !== "" ? (map.get(k) as string) : d);
-    const socials = parseJson<SocialLink[] | null>(map.get("site.socials") ?? "", null);
-    return {
-      name: str("company.name", SETTING_DEFAULTS.name),
-      company: str("company.name", SETTING_DEFAULTS.company),
-      tagline: str("site.tagline", SETTING_DEFAULTS.tagline),
-      description: str("site.description", SETTING_DEFAULTS.description),
-      url: str("site.url", SETTING_DEFAULTS.url),
-      email: str("contact.email", SETTING_DEFAULTS.email),
-      phone: str("contact.phone", SETTING_DEFAULTS.phone),
-      phoneDisplay: str("contact.phoneDisplay", SETTING_DEFAULTS.phoneDisplay),
-      address: str("contact.address", SETTING_DEFAULTS.address),
-      copyright: str("site.copyright", SETTING_DEFAULTS.copyright),
-      footerText: str("site.footerText", SETTING_DEFAULTS.footerText),
-      mapEmbed: str("site.mapEmbed", SETTING_DEFAULTS.mapEmbed),
-      socials: socials ?? SETTING_DEFAULTS.socials,
-      maintenanceMode: map.get("site.maintenanceMode") === "true",
-      seo: {
-        title: str("seo.defaultTitle", SETTING_DEFAULTS.seo.title),
-        description: str("seo.defaultDescription", SETTING_DEFAULTS.seo.description),
-        ogImage: str("seo.ogImage", SETTING_DEFAULTS.seo.ogImage),
-      },
-    };
-  },
+  async (): Promise<SiteSettings> =>
+    safeRead(async () => {
+      const rows = await db.siteSetting.findMany();
+      const map = new Map(rows.map((r) => [r.key, r.value] as const));
+      const str = (k: string, d: string) => (map.has(k) && map.get(k) !== "" ? (map.get(k) as string) : d);
+      const socials = parseJson<SocialLink[] | null>(map.get("site.socials") ?? "", null);
+      return {
+        // site.name is the brand name ("Danphe Health"); company.name is the
+        // legal entity ("Imark Digital Pvt. Ltd."). The title template uses
+        // the brand name, matching the reference "Pharmacy - Danphe Health".
+        name: str("site.name", SETTING_DEFAULTS.name),
+        company: str("company.name", SETTING_DEFAULTS.company),
+        tagline: str("site.tagline", SETTING_DEFAULTS.tagline),
+        description: str("site.description", SETTING_DEFAULTS.description),
+        url: str("site.url", SETTING_DEFAULTS.url),
+        email: str("contact.email", SETTING_DEFAULTS.email),
+        phone: str("contact.phone", SETTING_DEFAULTS.phone),
+        phoneDisplay: str("contact.phoneDisplay", SETTING_DEFAULTS.phoneDisplay),
+        address: str("contact.address", SETTING_DEFAULTS.address),
+        copyright: str("site.copyright", SETTING_DEFAULTS.copyright),
+        footerText: str("site.footerText", SETTING_DEFAULTS.footerText),
+        mapEmbed: str("site.mapEmbed", SETTING_DEFAULTS.mapEmbed),
+        socials: socials ?? SETTING_DEFAULTS.socials,
+        maintenanceMode: map.get("site.maintenanceMode") === "true",
+        logo: str("site.logo", SETTING_DEFAULTS.logo),
+        favicon: str("site.favicon", SETTING_DEFAULTS.favicon),
+        seo: {
+          title: str("seo.defaultTitle", SETTING_DEFAULTS.seo.title),
+          description: str("seo.defaultDescription", SETTING_DEFAULTS.seo.description),
+          ogImage: str("seo.ogImage", SETTING_DEFAULTS.seo.ogImage),
+        },
+      };
+    }, SETTING_DEFAULTS),
   ["public-settings"],
   { tags: ["settings"] }
 );

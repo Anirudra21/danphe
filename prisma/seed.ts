@@ -220,11 +220,10 @@ async function seedFaqs() {
 
 const HERO_CONTENT = {
   badge: "Open-Source  •  Enterprise-Grade  •  HMIS/EMR/EHR",
-  heading: "Precision in Healthcare Information Management",
-  subtitle:
-    "DANPHE Health is a complete solution for HIMS with EMR, offering precision in healthcare information management.",
+  heading: "Enterprise-Grade, Open-Source Hospital Management System",
+  subtitle: "Complete HIMS with Integrated EMR & EHR — Trusted by 60+ Hospitals",
   ctaPrimary: { label: "Schedule a Demo", href: "/schedule-a-demo" },
-  ctaSecondary: { label: "Download Brochure", href: "/downloads/danphe-hmis-brochure.pdf" },
+  ctaSecondary: { label: "Explore Solutions", href: "/solutions" },
   stats: [
     { icon: "Building2", value: 60, suffix: "+", label: "Hospitals" },
     { icon: "Layers", value: 9, suffix: "+", label: "Integrated Modules" },
@@ -234,15 +233,15 @@ const HERO_CONTENT = {
 };
 
 const ABOUT_POINTS = [
-  "Complete hospital management ecosystem with 9+ integrated modules",
-  "Electronic medical records with ICD coding and SSF/insurance integration",
-  "Biometric attendance, payroll and inventory in one platform",
-  "Deployed and battle-tested in 60+ hospitals and clinics",
+  "Helping our customer to take lead in their business using Information Technology",
+  "Time tested products to increase customer operational efficiency immediately",
+  "Availability of information's in right product will help in right decision making",
 ];
 
 const CTA_CONTENT = {
-  heading: "Ready to digitalize your healthcare institution?",
-  text: "Schedule a personalized demo and see how DANPHE HMIS streamlines your hospital operations.",
+  badge: "Transform Your Healthcare Operations",
+  heading: "Subscribe for a Transformative Demo of Our Cutting-Edge Solutions!",
+  text: "Subscribe now for a personalized demo and unlock the future with innovative solutions tailored to enhance efficiency and elevate your overall experience.",
   primaryCta: { label: "Schedule a Demo", href: "/schedule-a-demo" },
   secondaryCta: { label: "Contact Us", href: "/contact" },
 };
@@ -270,9 +269,25 @@ async function seedHomeSections() {
     await db.homeSection.upsert({
       where: { key: s.key },
       create: { key: s.key, content: JSON.stringify(s.content), visible: true, order: order++ },
-      update: { content: JSON.stringify(s.content), order: order - 1 },
+      // Existing rows keep their content (admins may have edited it) but the
+      // canonical order is restored on re-seed.
+      update: { order: order - 1 },
     });
   }
+  // The three content-bearing sections are synced to the code defaults so the
+  // rendered site matches the reference build after a fresh seed.
+  await db.homeSection.update({
+    where: { key: "hero" },
+    data: { content: JSON.stringify(HERO_CONTENT) },
+  });
+  await db.homeSection.update({
+    where: { key: "about" },
+    data: { content: JSON.stringify({ points: ABOUT_POINTS }) },
+  });
+  await db.homeSection.update({
+    where: { key: "cta" },
+    data: { content: JSON.stringify(CTA_CONTENT) },
+  });
   console.log(`[seed] homepage sections: ${HOME_SECTIONS.length}`);
 }
 
@@ -340,6 +355,7 @@ async function seedDownloads() {
 
 async function seedSettings() {
   const settings: Record<string, string> = {
+    "site.name": SITE.name,
     "company.name": SITE.company,
     "site.url": SITE.url,
     "site.tagline": SITE.tagline,
@@ -489,7 +505,7 @@ async function seedSampleLeads() {
         firstName: s.firstName,
         lastName: s.lastName,
         email: `${s.firstName.toLowerCase()}.${s.lastName.toLowerCase()}@example.com`,
-        phone: "+977-98${String(10000000 + i * 13571).slice(0, 8)}",
+        phone: `+977-98${String(10000000 + i * 13571).slice(0, 8)}`,
         country: s.country,
         address: `${s.organization}, Main Street`,
         organization: s.organization,
@@ -510,7 +526,7 @@ async function seedSampleLeads() {
         firstName: c.firstName,
         lastName: c.lastName,
         email: `${c.firstName.toLowerCase()}.${c.lastName.toLowerCase()}@example.com`,
-        phone: "+977-98${String(20000000 + i * 24681).slice(0, 8)}",
+        phone: `+977-98${String(20000000 + i * 24681).slice(0, 8)}`,
         message: c.message,
         status: i % 3 === 0 ? "NEW" : i % 3 === 1 ? "CONTACTED" : "DEMO_SCHEDULED",
         source: "seed",

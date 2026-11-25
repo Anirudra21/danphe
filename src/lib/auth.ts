@@ -17,6 +17,9 @@ export interface SessionUser {
 }
 
 export const authOptions: NextAuthOptions = {
+  // Explicit secret (from .env.local / .env) so the JWT signing here and the
+  // token verification in proxy.ts always agree.
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
   session: {
     strategy: "jwt",
     maxAge: 8 * 60 * 60, // 8 hours

@@ -3,13 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { MARQUEE_CLIENTS } from "@/data/clients";
+import { MARQUEE_CLIENTS, type Client } from "@/data/clients";
 import { motion, useReducedMotion } from "framer-motion";
 
 /** Infinite, seamless, pause-on-hover client logo marquee. */
-export function LogoMarquee() {
+export function LogoMarquee({ clients }: { clients?: Client[] }) {
   const reduced = useReducedMotion();
-  const items = [...MARQUEE_CLIENTS, ...MARQUEE_CLIENTS]; // duplicate for seamless loop
+  // The marquee is a logo strip: entries without an uploaded logo fall back
+  // to the static list so the strip never renders empty tiles.
+  const logoClients = (clients ?? MARQUEE_CLIENTS).filter(
+    (c): c is Client & { logo: string } => Boolean(c.logo)
+  );
+  const source = logoClients.length > 0 ? logoClients : MARQUEE_CLIENTS;
+  const items = [...source, ...source]; // duplicate for seamless loop
 
   return (
     <section id="trusted" className="bg-danphe-bg-light py-20 md:py-28" aria-label="Trusted Hospitals">

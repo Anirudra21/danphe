@@ -4,8 +4,20 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles, Mail, Loader2, CheckCircle2 } from "lucide-react";
 
-/** CTA band with newsletter subscribe form. */
-export function CTABand() {
+export interface CtaBandContent {
+  badge?: string;
+  heading?: string;
+  text?: string;
+}
+
+const CTA_DEFAULTS = {
+  badge: "Transform Your Healthcare Operations",
+  heading: "Subscribe for a Transformative Demo of Our Cutting-Edge Solutions!",
+  text: "Subscribe now for a personalized demo and unlock the future with innovative solutions tailored to enhance efficiency and elevate your overall experience.",
+};
+
+/** CTA band with newsletter subscribe form (content from the database). */
+export function CTABand({ badge, heading, text }: CtaBandContent) {
   const reduced = useReducedMotion();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -55,14 +67,13 @@ export function CTABand() {
         >
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 backdrop-blur-sm">
             <Sparkles className="h-4 w-4 text-teal-200" aria-hidden />
-            <span className="text-sm font-medium text-teal-200">Transform Your Healthcare Operations</span>
+            <span className="text-sm font-medium text-teal-200">{badge ?? CTA_DEFAULTS.badge}</span>
           </div>
           <h2 className="font-heading mb-4 text-2xl font-bold text-white sm:text-3xl lg:text-4xl">
-            Subscribe for a Transformative Demo of Our Cutting-Edge Solutions!
+            {heading ?? CTA_DEFAULTS.heading}
           </h2>
           <p className="mx-auto mb-8 max-w-2xl text-base text-white/90 sm:text-lg">
-            Subscribe now for a personalized demo and unlock the future with innovative solutions tailored to enhance
-            efficiency and elevate your overall experience.
+            {text ?? CTA_DEFAULTS.text}
           </p>
 
           {status === "success" ? (

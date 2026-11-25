@@ -77,28 +77,36 @@ export function AdminShell({ user, children }: { user: ShellUser; children: Reac
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notifications | null>(null);
 
-  // Theme: restore from localStorage, apply to the shell element.
+  // Theme: restore from localStorage, apply to the shell element. Adjusting
+  // state during render (the documented pattern) avoids cascading effects.
+  const [themeRead, setThemeRead] = useState(false);
+  if (!themeRead) {
+    setThemeRead(true);
+    if (typeof window !== "undefined") {
+      const initial = localStorage.getItem(THEME_KEY) === "dark";
+      setDark(initial);
+    }
+  }
   useEffect(() => {
-    const stored = localStorage.getItem(THEME_KEY);
-    const initial = stored === "dark";
-    setDark(initial);
-    document.getElementById("admin-shell")?.classList.toggle("dark", initial);
-  }, []);
+    document.getElementById("admin-shell")?.classList.toggle("dark", dark);
+  }, [dark]);
 
   const toggleTheme = useCallback(() => {
     setDark((prev) => {
       const next = !prev;
       localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-      document.getElementById("admin-shell")?.classList.toggle("dark", next);
       return next;
     });
   }, []);
 
-  // Persist sidebar state.
-  useEffect(() => {
-    const stored = localStorage.getItem("admin-sidebar");
-    if (stored === "collapsed") setCollapsed(true);
-  }, []);
+  // Persist sidebar state (same render-phase restore pattern).
+  const [sidebarRead, setSidebarRead] = useState(false);
+  if (!sidebarRead) {
+    setSidebarRead(true);
+    if (typeof window !== "undefined" && localStorage.getItem("admin-sidebar") === "collapsed") {
+      setCollapsed(true);
+    }
+  }
   const toggleCollapsed = useCallback(() => {
     setCollapsed((prev) => {
       localStorage.setItem("admin-sidebar", !prev ? "collapsed" : "expanded");
@@ -118,10 +126,12 @@ export function AdminShell({ user, children }: { user: ShellUser; children: Reac
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Close the mobile drawer on navigation.
-  useEffect(() => {
+  // Close the mobile drawer on navigation (adjust state during render).
+  const [prevPath, setPrevPath] = useState(pathname);
+  if (prevPath !== pathname) {
+    setPrevPath(pathname);
     setMobileOpen(false);
-  }, [pathname]);
+  }
 
   // Notifications: load once + on route change (light polling).
   useEffect(() => {
