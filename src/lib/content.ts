@@ -35,7 +35,7 @@ export type ContentTag = (typeof CONTENT_TAGS)[number];
 export function revalidateContent(tags: ContentTag[]): void {
   for (const tag of tags) {
     try {
-      revalidateTag(tag);
+      revalidateTag(tag, "max");
     } catch {
       // revalidation is best-effort during dev
     }

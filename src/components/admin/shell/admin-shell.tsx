@@ -452,7 +452,7 @@ function CommandPalette({
 }) {
   const items = ADMIN_NAV_FLAT.filter((i) => can(role, i.permission));
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} label="Command palette">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Command palette" description="Jump to a section or run an action">
       <CommandInput placeholder="Type a command or search sections..." />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>

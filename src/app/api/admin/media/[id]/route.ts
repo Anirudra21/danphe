@@ -101,8 +101,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       action: "DELETE",
       entity: "MediaAsset",
       entityId: id,
-      before: { path: asset.path, filename: asset.filename },
-      usages,
+      before: { path: asset.path, filename: asset.filename, usages },
     });
 
     return NextResponse.json({ ok: true });
