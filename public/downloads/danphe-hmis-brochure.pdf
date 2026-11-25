@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 885 >>
+stream
+0.047 0.29 0.431 rg
+0 742 612 100 re f
+1 1 1 rg
+BT /F2 22 Tf 40 720 Td (Danphe Health HMIS Brochure) Tj ET
+BT /F1 12 Tf 40 690 Td (A complete solution for HIMS with EMR & EHR) Tj ET
+0.058 0.58 0.535 rg
+0.047 0.29 0.431 rg
+BT /F1 11 Tf 40 640 Td (Patient Administration, OPD, IPD, OT, SSF, Pathology, Pharmacy,) Tj ET
+BT /F1 11 Tf 40 620 Td (Inventory and Queue Management modules in one integrated platform.) Tj ET
+BT /F1 11 Tf 40 600 Td () Tj ET
+BT /F1 11 Tf 40 580 Td (Trusted by 60+ hospitals across Nepal and beyond.) Tj ET
+BT /F1 11 Tf 40 560 Td (Built by doctors, for doctors - open-source and enterprise-grade.) Tj ET
+BT /F1 11 Tf 40 540 Td () Tj ET
+BT /F1 11 Tf 40 520 Td (Contact: info@danphehealth.com  |  +977-9852088004) Tj ET
+0.28 0.33 0.41 rg
+BT /F1 9 Tf 40 60 Td (Danphe Health - a complete solution for HIMS with EMR  |  Imark Digital Pvt. Ltd., Kathmandu, Nepal) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1332
+%%EOF

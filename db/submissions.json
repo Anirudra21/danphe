@@ -1,0 +1,62 @@
+{
+  "contacts": [
+    {
+      "firstName": "John",
+      "lastName": "Doe",
+      "phone": "+9779800000000",
+      "email": "john@example.com",
+      "message": "Hello, I would like to know more about Danphe HIMS.",
+      "id": "fca2dc76-e4b5-4763-a165-0143749174e8",
+      "createdAt": "2026-11-25T10:00:13.547Z"
+    },
+    {
+      "firstName": "Ram",
+      "lastName": "Shrestha",
+      "phone": "+9779812345678",
+      "email": "ram@example.com",
+      "message": "Please tell me more about Danphe HIMS pricing and modules.",
+      "id": "c4b53959-121f-4c39-bcd7-c159c910d78e",
+      "createdAt": "2026-11-25T10:01:10.864Z"
+    }
+  ],
+  "demos": [
+    {
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "email": "jane@example.com",
+      "phone": "+9779812345678",
+      "country": "Nepal",
+      "address": "Kathmandu",
+      "organization": "Test Hospital",
+      "hospitalType": "Private Hospital",
+      "id": "bc5bd742-31ed-432a-9073-81985ab6158a",
+      "createdAt": "2026-11-25T10:00:13.708Z"
+    },
+    {
+      "firstName": "Sita",
+      "lastName": "Gurung",
+      "email": "sita@hospital.com",
+      "phone": "+9779801112223",
+      "country": "Nepal",
+      "address": "Lazimpat, Kathmandu",
+      "organization": "Grand City Hospital",
+      "institutionSize": "",
+      "hospitalType": "Private Hospital",
+      "message": "",
+      "id": "36165c15-6772-4247-8ef7-60b64ee14102",
+      "createdAt": "2026-11-25T10:09:51.902Z"
+    }
+  ],
+  "subscribers": [
+    {
+      "email": "sub@example.com",
+      "id": "98872c6c-cfda-4ff5-b030-19a8ebeef966",
+      "createdAt": "2026-11-25T10:00:13.880Z"
+    },
+    {
+      "email": "newsletter@example.com",
+      "id": "8feebacb-b2f3-4b1c-9344-1758d78a6f33",
+      "createdAt": "2026-11-25T10:16:39.517Z"
+    }
+  ]
+}
