@@ -29,7 +29,8 @@ const DOWNLOADS = [
   },
 ];
 
-const BLURB = "One solution, no software clutter – Comprehensive EHR and HIMS in a nutshell.";
+const BLURB = "Explore more about Danphe! One solution, no software clutter – Comprehensive EHR and HIMS in a nutshell.";
+const DOWNLOAD_BLURB = "One solution, no software clutter – Comprehensive EHR and HIMS in a nutshell.";
 
 export function OutcomesSection() {
   const reduced = useReducedMotion();
@@ -128,7 +129,7 @@ export function OutcomesSection() {
                 </div>
                 <div>
                   <h4 className="mb-1 font-bold text-danphe-primary">{dl.title}</h4>
-                  <p className="mb-3 text-sm text-danphe-text-light">{BLURB}</p>
+                  <p className="mb-3 text-sm text-danphe-text-light">{DOWNLOAD_BLURB}</p>
                   <a
                     href={dl.href}
                     target="_blank"

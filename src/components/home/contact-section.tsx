@@ -25,7 +25,7 @@ export function ContactSection() {
             Let us know how we can help you.
           </h2>
           <p className="text-danphe-text">
-            You can send an email to{" "}
+            You can send an email to {SITE.email}{" "}
             <a href={`mailto:${SITE.email}`} className="font-medium text-danphe-accent hover:underline">
               {SITE.email}
             </a>

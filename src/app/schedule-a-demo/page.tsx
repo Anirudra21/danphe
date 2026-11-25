@@ -3,7 +3,6 @@ import { PageHero } from "@/components/shared/page-hero";
 import { DemoForm } from "@/components/pages/demo-form";
 
 export const metadata: Metadata = {
-  title: "Schedule a Demo",
   description:
     "Schedule a personalized demo of Danphe Health HIMS with EMR. Our dedicated sales associate will contact you within 24 hours.",
   alternates: { canonical: "/schedule-a-demo" },

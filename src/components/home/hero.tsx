@@ -2,15 +2,15 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { CalendarCheck, ArrowRight, Layers, Globe, Headset } from "lucide-react";
+import { CalendarCheck, ArrowRight, Building2, Layers, Globe, Clock } from "lucide-react";
 import { CountUp } from "@/components/shared/count-up";
 import { DashboardMockup } from "./dashboard-mockup";
 
 const HERO_STATS = [
-  { icon: () => <Globe className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 60, suffix: "+", label: "Hospitals" },
-  { icon: () => <Layers className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 20, suffix: "+", label: "Integrated Modules" },
+  { icon: () => <Building2 className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 60, suffix: "+", label: "Hospitals" },
+  { icon: () => <Layers className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 9, suffix: "+", label: "Integrated Modules" },
   { icon: () => <Globe className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 100, suffix: "%", label: "Web-Based" },
-  { icon: () => <Headset className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 24, suffix: "/7", label: "Support" },
+  { icon: () => <Clock className="h-5 w-5 text-danphe-accent-light" aria-hidden />, value: 24, suffix: "/7", label: "Support" },
 ];
 
 export function Hero() {

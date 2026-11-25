@@ -128,14 +128,14 @@ export default async function SolutionDetailPage({ params }: PageProps) {
         <div className="mx-auto max-w-3xl px-4">
           <div className="mb-10 text-center">
             <div className="mx-auto mb-4 h-1 w-12 rounded-full bg-danphe-accent" aria-hidden />
-            <h2 className="text-2xl font-bold text-danphe-primary sm:text-3xl">FAQ&rsquo;s</h2>
+            <h2 className="text-2xl font-bold text-danphe-primary sm:text-3xl">FAQ&apos;s</h2>
           </div>
           <FaqAccordion />
           <p className="mt-10 text-center text-sm text-danphe-text-light">
             Still have a questions? If you cannot find answer to your question in our FAQ, you can always{" "}
             <Link href="/contact" className="font-medium text-danphe-accent hover:underline">
               contact us
-            </Link>
+            </Link>{" "}
             . We will answer to you shortly
           </p>
         </div>

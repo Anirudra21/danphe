@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { Search, Users } from "lucide-react";
-import { CLIENTS, initialsOf, type Client } from "@/data/clients";
+import { CLIENTS, initialOf, type Client } from "@/data/clients";
 
 function ClientCard({ client }: { client: Client }) {
   return (
@@ -21,10 +21,10 @@ function ClientCard({ client }: { client: Client }) {
           />
         ) : (
           <div
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-danphe-accent/10 text-sm font-bold text-danphe-accent"
+            className="flex h-12 w-12 items-center justify-center rounded-lg bg-danphe-primary/10 text-lg font-bold text-danphe-primary"
             aria-hidden
           >
-            {initialsOf(client.name)}
+            {initialOf(client.name)}
           </div>
         )}
       </div>

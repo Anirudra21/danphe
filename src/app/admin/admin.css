@@ -1,0 +1,123 @@
+/* ---------------------------------------------------------------------------
+ * Admin dashboard theme - scoped to .admin-shell so the public site is never
+ * affected. Reuses the shadcn CSS variables (utilities like bg-card keep
+ * working) and mirrors the public site's teal healthcare palette:
+ *   danphe-primary #0c4a6e / danphe-accent #0d9488.
+ * The "dark" class is toggled on the shell by the theme toggle.
+ * ------------------------------------------------------------------------- */
+
+.admin-shell {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0d9488;
+  --primary-foreground: #ffffff;
+  --secondary: #f0fdfa;
+  --secondary-foreground: #134e4a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f0fdfa;
+  --accent-foreground: #134e4a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0d9488;
+  --radius: 0.625rem;
+  --chart-1: #0d9488;
+  --chart-2: #0c4a6e;
+  --chart-3: #14b8a6;
+  --chart-4: #f59e0b;
+  --chart-5: #64748b;
+  /* Deep danphe sidebar in both modes */
+  --sidebar: #082f49;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #14b8a6;
+  --sidebar-primary-foreground: #04211d;
+  --sidebar-accent: rgba(255, 255, 255, 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: rgba(20, 184, 166, 0.45);
+}
+
+.admin-shell.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --card: #111a2b;
+  --card-foreground: #e2e8f0;
+  --popover: #111a2b;
+  --popover-foreground: #e2e8f0;
+  --primary: #14b8a6;
+  --primary-foreground: #04211d;
+  --secondary: #142236;
+  --secondary-foreground: #99f6e4;
+  --muted: #16233a;
+  --muted-foreground: #94a3b8;
+  --accent: #142236;
+  --accent-foreground: #99f6e4;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(148, 163, 184, 0.18);
+  --input: rgba(148, 163, 184, 0.25);
+  --ring: #14b8a6;
+  --chart-1: #14b8a6;
+  --chart-2: #38bdf8;
+  --chart-3: #2dd4bf;
+  --chart-4: #fbbf24;
+  --chart-5: #94a3b8;
+  --sidebar: #071523;
+  --sidebar-foreground: #94a3b8;
+  --sidebar-accent: rgba(148, 163, 184, 0.12);
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: rgba(148, 163, 184, 0.15);
+}
+
+.admin-shell {
+  min-height: 100svh;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* Custom scrollbars for the long lists inside the dashboard */
+.admin-shell ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.admin-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-shell ::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+  border-radius: 999px;
+}
+.admin-shell ::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+}
+
+/* Subtle radial glow for overview KPI cards */
+.admin-card-glow {
+  background-image: radial-gradient(
+      120% 120% at 100% 0%,
+      color-mix(in srgb, var(--primary) 10%, transparent) 0%,
+      transparent 55%
+    );
+}
+
+/* Sticky table headers inside scrollable admin tables */
+.admin-table-sticky thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Focus visibility for keyboard users across admin controls */
+.admin-shell :where(button, a, input, select, textarea, [role="button"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}

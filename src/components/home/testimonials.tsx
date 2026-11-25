@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
 
 const AUTOPLAY_MS = 5000;
@@ -153,23 +153,6 @@ export function Testimonials() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Arrows */}
-          <button
-            aria-label="Previous testimonial"
-            onClick={() => step(-1)}
-            className="absolute top-1/2 -left-2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-danphe-border/50 bg-white text-danphe-primary shadow-premium transition-all hover:border-danphe-primary hover:bg-danphe-primary hover:text-white lg:flex"
-            type="button"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden />
-          </button>
-          <button
-            aria-label="Next testimonial"
-            onClick={() => step(1)}
-            className="absolute top-1/2 -right-2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-danphe-border/50 bg-white text-danphe-primary shadow-premium transition-all hover:border-danphe-primary hover:bg-danphe-primary hover:text-white lg:flex"
-            type="button"
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden />
-          </button>
         </div>
 
         {/* Dots */}

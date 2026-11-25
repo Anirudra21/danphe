@@ -8,12 +8,12 @@ interface CountUpProps {
   suffix?: string;
   prefix?: string;
   className?: string;
-  /** re-run when this changes */
-  key?: string | number;
+  /** delay (ms) before the animation starts once visible */
+  startDelay?: number;
 }
 
 /** Animated count-up that starts when scrolled into view. */
-export function CountUp({ end, duration = 2000, suffix = "", prefix = "", className }: CountUpProps) {
+export function CountUp({ end, duration = 2000, suffix = "", prefix = "", className, startDelay = 0 }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const [value, setValue] = useState(0);
   const started = useRef(false);
@@ -30,14 +30,22 @@ export function CountUp({ end, duration = 2000, suffix = "", prefix = "", classN
         setValue(end);
         return;
       }
-      const start = performance.now();
-      const tick = (t: number) => {
-        const p = Math.min((t - start) / duration, 1);
-        // ease-out cubic
-        setValue(Math.round((1 - Math.pow(1 - p, 3)) * end));
-        if (p < 1) requestAnimationFrame(tick);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const schedule = () => {
+        const start = performance.now();
+        const tick = (t: number) => {
+          const p = Math.min(Math.max((t - start) / duration, 0), 1);
+          // ease-out cubic
+          setValue(Math.round((1 - Math.pow(1 - p, 3)) * end));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        timeout = setTimeout(() => requestAnimationFrame(tick), startDelay);
       };
-      requestAnimationFrame(tick);
+      if (startDelay > 0) {
+        timeout = setTimeout(schedule, 0);
+      } else {
+        schedule();
+      }
     };
 
     const io = new IntersectionObserver(
@@ -51,7 +59,7 @@ export function CountUp({ end, duration = 2000, suffix = "", prefix = "", classN
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [end, duration]);
+  }, [end, duration, startDelay]);
 
   return (
     <span ref={ref} className={className} aria-label={`${prefix}${end}${suffix}`}>

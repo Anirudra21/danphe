@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Mail, Phone, MapPin, Headset, Handshake, Briefcase } from "lucide-react";
+import { Mail, Phone, MapPin } from "lucide-react";
 import { PageHero } from "@/components/shared/page-hero";
 import { ContactForm } from "@/components/shared/contact-form";
 import { SITE } from "@/data/site";
 
 export const metadata: Metadata = {
-  title: "Contact Us",
   description:
     "Contact Danphe Health and Imark Digital Pvt. Ltd. in Kathmandu, Nepal. Sales enquiries, hospital technical support and business partnerships.",
   alternates: { canonical: "/contact" },
@@ -14,19 +13,16 @@ export const metadata: Metadata = {
 const CONTACT_CARDS = [
   {
     title: "For Sales Enquiry",
-    icon: Briefcase,
     email: "yubraj.parajuli@danphecare.com",
     phone: "+977-9852088004",
   },
   {
     title: "For Hospital Technical Support",
-    icon: Headset,
     email: "support@danphecare.com",
     phone: "+977-9802332018",
   },
   {
     title: "For Business Partner / Agent",
-    icon: Handshake,
     email: "yubraj.parajuli@danphecare.com",
     phone: "+977-9852088004",
   },
@@ -37,7 +33,13 @@ export default function ContactPage() {
     <>
       <PageHero
         title="Contact Us"
-        subtitle="Imark Digital Pvt. Ltd. Dillibazar, Kathmandu, Nepal — Email: info@danphehealth.com"
+        subtitle={
+          <>
+            Imark Digital Pvt. Ltd. Dillibazar, Kathmandu, Nepal
+            <br />
+            Email: {SITE.email}
+          </>
+        }
       />
 
       <section className="overflow-x-hidden bg-white py-16 sm:py-20">
@@ -50,11 +52,6 @@ export default function ContactPage() {
                 className="flex h-full flex-col gap-6 rounded-xl border border-danphe-border bg-card py-6 text-center shadow-sm"
               >
                 <div className="p-6">
-                  <div className="mb-4 flex justify-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-danphe-accent/10">
-                      <card.icon className="h-6 w-6 text-danphe-accent" aria-hidden />
-                    </div>
-                  </div>
                   <h3 className="mb-4 font-bold text-danphe-primary">{card.title}</h3>
                   <div className="space-y-3 text-sm">
                     <a
@@ -97,7 +94,7 @@ export default function ContactPage() {
 
           {/* Form + map */}
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
-            <ContactForm />
+            <ContactForm requiredMarks />
             <div className="h-full min-h-[400px] overflow-hidden rounded-3xl border border-danphe-border/30 shadow-premium-lg">
               <iframe
                 src={SITE.mapEmbed}

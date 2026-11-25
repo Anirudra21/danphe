@@ -5,8 +5,8 @@ import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
 
 interface PageHeroProps {
-  title: string;
-  subtitle?: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
   /** optional CTA */
   cta?: boolean;
   children?: React.ReactNode;

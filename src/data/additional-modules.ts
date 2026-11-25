@@ -39,7 +39,7 @@ export const ADDITIONAL_MODULES: AdditionalModule[] = [
     title: "Health Insurance",
     icon: "insurance",
     description:
-      "DANPHE incorporates the GoN-HIB module, seamlessly managing insurance processes to settle patient bills covered under insurance policies. It facilitates patient eligibility verification for reimbursement purposes, making tracking claim statuses hassle-free within our DANPHE application.",
+      "DANPHE incorporates the GoVN-HIB module, seamlessly managing insurance processes to settle patient bills covered under insurance policies. It facilitates patient eligibility verification for reimbursement purposes, making tracking claim statuses hassle-free within our DANPHE application.",
   },
 ];
 

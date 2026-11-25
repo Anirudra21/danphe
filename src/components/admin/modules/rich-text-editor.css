@@ -1,0 +1,108 @@
+/* Scoped styles for the admin rich-text editor (Tiptap / ProseMirror).
+ * Uses the shadcn CSS variables so light + dark both work. */
+
+.admin-richtext {
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.5rem);
+  background: var(--background);
+  overflow: hidden;
+}
+
+.admin-richtext-error {
+  border-color: var(--destructive);
+}
+
+.admin-richtext .admin-richtext-content {
+  min-height: 200px;
+  padding: 0.7rem 0.9rem 0.9rem;
+  outline: none;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+
+.admin-richtext .admin-richtext-content p {
+  margin: 0.25rem 0;
+}
+
+.admin-richtext .admin-richtext-content h2 {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.admin-richtext .admin-richtext-content h3 {
+  margin: 0.7rem 0 0.25rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.admin-richtext .admin-richtext-content h4 {
+  margin: 0.6rem 0 0.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.admin-richtext .admin-richtext-content strong,
+.admin-richtext .admin-richtext-content b {
+  font-weight: 700;
+}
+
+.admin-richtext .admin-richtext-content em,
+.admin-richtext .admin-richtext-content i {
+  font-style: italic;
+}
+
+.admin-richtext .admin-richtext-content ul,
+.admin-richtext .admin-richtext-content ol {
+  margin: 0.35rem 0;
+  padding-left: 1.4rem;
+}
+
+.admin-richtext .admin-richtext-content ul {
+  list-style: disc;
+}
+
+.admin-richtext .admin-richtext-content ol {
+  list-style: decimal;
+}
+
+.admin-richtext .admin-richtext-content li {
+  margin: 0.12rem 0;
+}
+
+.admin-richtext .admin-richtext-content li > p {
+  margin: 0;
+}
+
+.admin-richtext .admin-richtext-content blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--border);
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.admin-richtext .admin-richtext-content a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.admin-richtext .admin-richtext-content hr {
+  margin: 0.75rem 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.admin-richtext .ProseMirror-gapcursor:after {
+  border-top-color: var(--foreground);
+}
+
+.admin-richtext .admin-richtext-content:focus-visible,
+.admin-richtext .admin-richtext-content.ProseMirror-focused {
+  outline: none;
+}

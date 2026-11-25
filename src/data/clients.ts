@@ -4,8 +4,7 @@ export interface Client {
   logo?: string;
 }
 
-/** Clients with logos (assets under /images/clients/) */
-const LOGO_CLIENTS: { name: string; logo: string }[] = [
+export const CLIENTS: Client[] = [
   { name: "Mark International Kidney Center", logo: "/images/clients/mark-international-kidney-center.png" },
   { name: "National Trauma Center (NAMS)", logo: "/images/clients/national-trauma-center.png" },
   { name: "Manipal College of Medical Science", logo: "/images/clients/manipal-college-of-medical-science.png" },
@@ -23,45 +22,36 @@ const LOGO_CLIENTS: { name: string; logo: string }[] = [
   { name: "United Hospital Pvt. Ltd.", logo: "/images/clients/united-hospital.png" },
   { name: "Charak Hospital Pvt. Ltd.", logo: "/images/clients/charak-hospital.jpg" },
   { name: "Fishtail Hospital Pvt. Ltd.", logo: "/images/clients/fishtail-hospital.png" },
+  { name: "Medi Plus Hospital Pvt. Ltd." },
+  { name: "Padma Nursing Home Pvt. Ltd." },
+  { name: "Kaligandaki Diagnostic and Research Center Hospital" },
+  { name: "Deep Hospital & Research Center Pvt. Ltd." },
   { name: "Manakamana Hospital Pvt. Ltd.", logo: "/images/clients/manakamana-hospital.png" },
+  { name: "Koshish Cancer Center Pvt. Ltd." },
+  { name: "National City Hospital Pvt. Ltd." },
+  { name: "Raskot Community Hospital" },
+  { name: "Bhaktapur International Hospital Pvt.Ltd." },
+  { name: "Clinic One" },
+  { name: "Rhythm Neuropsychiatry Hospital & Research Center Pvt. Ltd." },
   { name: "Maya Metro Hospital pvt. Ltd.", logo: "/images/clients/maya-metro-hospital.png" },
+  { name: "Radiant Skin Care Pvt. Ltd." },
+  { name: "Dr. Iwamura Hospital" },
+  { name: "Dr. Priyanka's Clinic" },
+  { name: "Tillottama Hospital" },
+  { name: "Butwal Hospital" },
+  { name: "Times Care Hospital" },
   { name: "Neuro Cardio Hospital", logo: "/images/clients/neuro-cardio-hospital.png" },
   { name: "Manmohan Hospital", logo: "/images/clients/manmohan-hospital.jpg" },
+  { name: "Ministry of Social Development and Health, Gandaki Province" },
   { name: "Lumbini Provincial Hospital", logo: "/images/clients/lumbini-provincial-hospital.png" },
   { name: "SGM Hospital Pvt. Ltd", logo: "/images/clients/sgm-hospital.png" },
-];
-
-/** Clients without logos (rendered with initial-letter avatars) */
-const INITIAL_CLIENTS: string[] = [
-  "Medi Plus Hospital Pvt. Ltd.",
-  "Padma Nursing Home Pvt. Ltd.",
-  "Kaligandaki Diagnostic and Research Center Hospital",
-  "Deep Hospital & Research Center Pvt. Ltd.",
-  "Koshish Cancer Center Pvt. Ltd.",
-  "National City Hospital Pvt. Ltd.",
-  "Raskot Community Hospital",
-  "Bhaktapur International Hospital Pvt.Ltd.",
-  "Clinic One",
-  "Rhythm Neuropsychiatry Hospital & Research Center Pvt. Ltd.",
-  "Radiant Skin Care Pvt. Ltd.",
-  "Dr. Iwamura Hospital",
-  "Dr. Priyanka's Clinic",
-  "Tillottama Hospital",
-  "Butwal Hospital",
-  "Times Care Hospital",
-  "Ministry of Social Development and Health, Gandaki Province",
-  "Annapurna Neuro Hospital",
-  "Bhagiratha Buddhashanti Hospital",
-  "Gorkha Kalika Hospital Pvt.Ltd.",
-  "Star Hospital Limited",
-  "Matrika Eye Center",
-  "Tilottama Hospital Pvt. Ltd.",
-  "Sudur Paschim International Dialysis Center",
-];
-
-export const CLIENTS: Client[] = [
-  ...LOGO_CLIENTS,
-  ...INITIAL_CLIENTS.map((name) => ({ name })),
+  { name: "Annapurna Neuro Hospital" },
+  { name: "Bhagiratha Buddhashanti Hospital" },
+  { name: "Gorkha Kalika Hospital Pvt.Ltd." },
+  { name: "Star Hospital Limited" },
+  { name: "Matrika Eye Center" },
+  { name: "Tilottama Hospital Pvt. Ltd." },
+  { name: "Sudur Paschim International Dialysis Center" },
 ];
 
 /** The twelve logos shown in the homepage marquee */
@@ -80,12 +70,12 @@ export const MARQUEE_CLIENTS: { name: string; logo: string }[] = [
   { name: "SGM Hospital", logo: "/images/clients/sgm-hospital.png" },
 ];
 
-export function initialsOf(name: string): string {
-  return name
-    .replace(/[^a-zA-Z\s&]/g, "")
-    .split(/\s+/)
-    .filter((w) => w.length > 0 && w !== "&")
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+/**
+ * The single initial letter shown inside the avatar for clients without a logo
+ * (matches the reference: "M" for Medi Plus Hospital, "P" for Padma Nursing Home, ...).
+ */
+export function initialOf(name: string): string {
+  const words = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && w.length > 1);
+  const word = words.find((w) => !/^(Pvt|Hospital|Center|Health)$/i.test(w)) || words[0];
+  return (word || name).charAt(0).toUpperCase();
 }

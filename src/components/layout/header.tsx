@@ -5,26 +5,30 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, Phone, Facebook, Instagram, Menu, X, ArrowRight } from "lucide-react";
-import { NAV_LINKS, SITE } from "@/data/site";
-import { MODULES } from "@/data/modules";
+import { Mail, Phone, Facebook, Instagram, Linkedin, Youtube, Menu, X } from "lucide-react";
+import { DRAWER_LINKS, SITE } from "@/data/site";
+
+const SOCIAL_ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin, youtube: Youtube } as const;
 
 function SocialLinks({ light }: { light?: boolean }) {
   const cls = light ? "text-white/70 hover:text-white" : "text-danphe-text-light hover:text-danphe-accent";
   return (
     <div className="flex items-center gap-2">
-      {SITE.socials.slice(0, 2).map((s) => (
-        <a
-          key={s.label}
-          href={s.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={s.label}
-          className={`transition-colors ${cls}`}
-        >
-          {s.icon === "facebook" ? <Facebook className="h-4 w-4" aria-hidden /> : <Instagram className="h-4 w-4" aria-hidden />}
-        </a>
-      ))}
+      {SITE.socials.map((s) => {
+        const Icon = SOCIAL_ICONS[s.icon];
+        return (
+          <a
+            key={s.label}
+            href={s.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={s.label}
+            className={`transition-colors ${cls}`}
+          >
+            <Icon className="h-4 w-4" aria-hidden />
+          </a>
+        );
+      })}
     </div>
   );
 }
@@ -97,7 +101,8 @@ export function Header() {
     };
   }, [open]);
 
-  const topBarText = atTop && !scrolled ? "text-white/70 hover:text-white" : "text-danphe-text-light hover:text-danphe-accent";
+  const onDark = atTop && !scrolled;
+  const topBarText = onDark ? "text-white/70 hover:text-white" : "text-danphe-text-light hover:text-danphe-accent";
   const navBg = scrolled ? "glass shadow-lg shadow-black/5" : "bg-transparent";
 
   return (
@@ -111,7 +116,7 @@ export function Header() {
       </div>
 
       <nav className={`transition-all duration-500 ${navBg}`} aria-label="Main navigation">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 lg:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 lg:px-6">
           <Link href="/" aria-label="Danphe Health Home">
             <Image
               src="/images/brand/logo.png"
@@ -121,48 +126,31 @@ export function Header() {
               priority
               style={{ width: "auto" }}
               className={`h-10 w-auto transition-all duration-300 lg:h-11 ${
-                atTop && !scrolled ? "brightness-0 invert" : ""
+                onDark ? "brightness-0 invert" : ""
               }`}
             />
           </Link>
 
-          {/* Desktop menu links */}
-          <div className="hidden items-center gap-1 lg:flex">
-            {NAV_LINKS.map((link) => {
-              const active =
-                link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                    atTop && !scrolled
-                      ? active
-                        ? "text-white"
-                        : "text-white/70 hover:text-white"
-                      : active
-                        ? "text-danphe-primary"
-                        : "text-danphe-text-light hover:text-danphe-accent"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Utility items */}
-          <div className="hidden items-center gap-4 xl:flex">
-            <a href={`mailto:${SITE.email}`} className={`hidden items-center gap-1.5 text-sm transition-colors 2xl:flex ${topBarText}`} aria-label="Email Danphe Health">
+          {/* Desktop utility bar (email, phone, socials, CTA) */}
+          <div className="hidden items-center gap-4 lg:flex">
+            <a
+              href={`mailto:${SITE.email}`}
+              className={`flex items-center gap-1.5 text-sm transition-colors ${topBarText}`}
+              aria-label="Email Danphe Health"
+            >
               <Mail className="h-3.5 w-3.5" aria-hidden />
-              <span className="hidden 2xl:inline">{SITE.email}</span>
+              <span>{SITE.email}</span>
             </a>
-            <a href={`tel:${SITE.phone}`} className={`flex items-center gap-1.5 text-sm transition-colors ${topBarText}`} aria-label="Call Danphe Health">
+            <a
+              href={`tel:${SITE.phone}`}
+              className={`flex items-center gap-1.5 text-sm transition-colors ${topBarText}`}
+              aria-label="Call Danphe Health"
+            >
               <Phone className="h-3.5 w-3.5" aria-hidden />
               <span>{SITE.phoneDisplay}</span>
             </a>
-            <div className={`h-5 w-px transition-colors duration-300 ${atTop && !scrolled ? "bg-white/20" : "bg-danphe-border"}`} />
-            <SocialLinks light={atTop && !scrolled} />
+            <div className={`h-5 w-px transition-colors duration-300 ${onDark ? "bg-white/20" : "bg-danphe-border"}`} />
+            <SocialLinks light={onDark} />
             <Link
               className="rounded-full bg-danphe-accent px-5 py-2.5 text-sm font-semibold text-white shadow-glow-accent transition-all hover:bg-danphe-accent-light hover:shadow-lg"
               href="/schedule-a-demo"
@@ -171,28 +159,20 @@ export function Header() {
             </Link>
           </div>
 
-          {/* Mobile / tablet: demo button + hamburger */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <Link
-              className="rounded-full bg-danphe-accent px-4 py-2 text-xs font-semibold text-white shadow-glow-accent transition-all hover:bg-danphe-accent-light sm:text-sm"
-              href="/schedule-a-demo"
-            >
-              Schedule a Demo
-            </Link>
-            <button
-              ref={menuButtonRef}
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
-              className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${
-                atTop && !scrolled ? "text-white hover:bg-white/10" : "text-danphe-primary hover:bg-danphe-bg-alt"
-              }`}
-              type="button"
-            >
-              {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
-            </button>
-          </div>
+          {/* Mobile / tablet: hamburger only (as on the reference site) */}
+          <button
+            ref={menuButtonRef}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors lg:hidden ${
+              onDark || open ? "text-white hover:bg-white/10" : "text-danphe-primary hover:bg-danphe-bg-alt"
+            }`}
+            type="button"
+          >
+            {open ? <X className="h-6 w-6" aria-hidden /> : <Menu className="h-6 w-6" aria-hidden />}
+          </button>
         </div>
       </nav>
 
@@ -203,76 +183,84 @@ export function Header() {
             ref={drawerRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Site menu"
+            aria-label="Navigation Menu"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed top-0 right-0 z-[70] flex h-dvh w-80 max-w-[85vw] flex-col overflow-y-auto border-none bg-danphe-dark p-0 text-white shadow-2xl"
+            className="fixed inset-y-0 right-0 z-[70] flex h-full w-80 max-w-[85vw] flex-col border-none bg-danphe-dark p-0 text-white shadow-lg"
           >
-            <div className="flex items-center justify-between border-b border-white/10 p-4">
-              <Image
-                src="/images/brand/logo.png"
-                alt="Danphe Health"
-                width={235}
-                height={88}
-                style={{ width: "auto" }}
-                className="h-9 w-auto brightness-0 invert"
-              />
-              <button
-                aria-label="Close menu"
-                onClick={() => {
-                  setOpen(false);
-                  menuButtonRef.current?.focus();
-                }}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                type="button"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <nav className="flex flex-col gap-1 p-4" aria-label="Mobile navigation">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="rounded-lg px-4 py-3 text-sm font-medium text-white/80 transition-colors hover:bg-white/5 hover:text-white"
-                >
-                  {link.label}
+            <h2 className="sr-only">Navigation Menu</h2>
+            <div className="flex h-full flex-col">
+              <div className="flex items-center justify-between border-b border-white/10 p-5">
+                <Link href="/" aria-label="Danphe Health Home">
+                  <Image
+                    src="/images/brand/logo.png"
+                    alt="Danphe Health Logo"
+                    width={235}
+                    height={88}
+                    style={{ width: "auto" }}
+                    className="h-9 w-auto brightness-0 invert"
+                  />
                 </Link>
-              ))}
-            </nav>
-            <div className="px-4 pb-2">
-              <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-white/40">
-                HMIS with EMR Solutions
-              </p>
-              {MODULES.map((m) => (
-                <Link
-                  key={m.slug}
-                  href={`/solution/${m.slug}`}
-                  className="flex items-center justify-between rounded-lg px-4 py-2 text-xs text-white/60 transition-colors hover:bg-white/5 hover:text-white"
+                <button
+                  aria-label="Close menu"
+                  onClick={() => {
+                    setOpen(false);
+                    menuButtonRef.current?.focus();
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  type="button"
                 >
-                  <span>{m.title}</span>
-                  <ArrowRight className="h-3 w-3 opacity-50" aria-hidden />
-                </Link>
-              ))}
-            </div>
-            <div className="mt-auto space-y-3 border-t border-white/10 p-4">
-              <a href={`mailto:${SITE.email}`} className="flex items-center gap-2 text-sm text-white/70 hover:text-white">
-                <Mail className="h-4 w-4" aria-hidden /> {SITE.email}
-              </a>
-              <a href={`tel:${SITE.phone}`} className="flex items-center gap-2 text-sm text-white/70 hover:text-white">
-                <Phone className="h-4 w-4" aria-hidden /> {SITE.phoneDisplay}
-              </a>
-              <div className="flex items-center gap-3 pt-2">
-                <SocialLinks light />
+                  <X className="h-5 w-5" aria-hidden />
+                </button>
               </div>
-              <Link
-                href="/schedule-a-demo"
-                className="mt-2 block rounded-full bg-danphe-accent px-5 py-3 text-center text-sm font-semibold text-white shadow-glow-accent transition-all hover:bg-danphe-accent-light"
-              >
-                Schedule a Demo
-              </Link>
+
+              <nav className="flex-1 overflow-y-auto p-5" aria-label="Mobile navigation">
+                <div className="flex flex-col gap-1">
+                  {DRAWER_LINKS.map((link, i) => (
+                    <motion.div
+                      key={link.href + link.label}
+                      initial={{ opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.05 + i * 0.04, duration: 0.3, ease: "easeOut" }}
+                    >
+                      <Link
+                        href={link.href}
+                        className="rounded-lg px-4 py-3 text-sm font-medium text-white/80 transition-all hover:bg-white/10 hover:text-white hover:pl-5"
+                      >
+                        {link.label}
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
+              </nav>
+
+              <div className="border-t border-white/10 p-5">
+                <div className="mb-4 flex flex-col gap-2 text-sm text-white/60">
+                  <a
+                    href={`mailto:${SITE.email}`}
+                    className="flex items-center gap-2 transition-colors hover:text-danphe-accent-light"
+                  >
+                    <Mail className="h-4 w-4" aria-hidden /> {SITE.email}
+                  </a>
+                  <a
+                    href={`tel:${SITE.phone}`}
+                    className="flex items-center gap-2 transition-colors hover:text-danphe-accent-light"
+                  >
+                    <Phone className="h-4 w-4" aria-hidden /> {SITE.phoneDisplay}
+                  </a>
+                </div>
+                <div className="mb-4 flex items-center gap-3">
+                  <SocialLinks light />
+                </div>
+                <Link
+                  href="/schedule-a-demo"
+                  className="block rounded-full bg-danphe-accent px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-danphe-accent-light"
+                >
+                  Schedule a Demo
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}

@@ -124,7 +124,11 @@ export function ModuleExplorer() {
                     className="h-5 w-5 object-contain"
                   />
                 </div>
-                <span className="text-xs leading-tight font-semibold text-danphe-text group-hover:text-danphe-primary">
+                <span
+                  className={`text-xs leading-tight font-semibold ${
+                    isSelected ? "text-danphe-primary" : "text-danphe-text group-hover:text-danphe-primary"
+                  }`}
+                >
                   {m.title}
                 </span>
                 <span className="line-clamp-1 text-[11px] leading-tight text-danphe-text/70">{m.tagline}</span>

@@ -285,7 +285,7 @@ export function DemoForm() {
           Privacy Policy
         </a>{" "}
         and{" "}
-        <a href="/terms-of-use" className="text-danphe-accent hover:underline">
+        <a href="/terms-and-conditions" className="text-danphe-accent hover:underline">
           Terms of Use
         </a>
         .

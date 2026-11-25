@@ -10,7 +10,7 @@ const ACTIVITY_FEED = [
   { text: "IPD-Bed 12 • Discharged", color: "bg-emerald-400" },
   { text: "Lab Report Ready • Patient #890", color: "bg-emerald-400" },
 ];
-const BARS = [45, 70, 55, 85, 60, 90, 40, 75, 65, 80, 50, 88];
+const BARS = [40, 65, 45, 80, 55, 90, 70, 85, 60, 95, 75, 88];
 
 /** Floating browser-window dashboard mockup, built entirely in code. */
 export function DashboardMockup() {
@@ -21,7 +21,7 @@ export function DashboardMockup() {
       initial={reduced ? undefined : { opacity: 0, x: 40, scale: 0.95 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
-      className="relative mt-14 flex flex-1 justify-center lg:mt-0 lg:justify-end lg:pl-8"
+      className="relative mt-14 hidden flex-1 justify-center lg:mt-0 lg:flex lg:justify-end lg:pl-8"
     >
       <div className="relative w-full max-w-lg">
         {/* Glow */}
@@ -78,7 +78,7 @@ export function DashboardMockup() {
                   >
                     <div className="text-[9px] text-white/60">Patients Today</div>
                     <div className="mt-0.5 text-sm font-semibold text-white">
-                      <CountUp end={248} duration={2200} />
+                      <CountUp end={247} duration={1800} startDelay={2000} />
                     </div>
                   </motion.div>
                   <motion.div
@@ -89,7 +89,7 @@ export function DashboardMockup() {
                   >
                     <div className="text-[9px] text-white/60">Beds Occupied</div>
                     <div className="mt-0.5 text-sm font-semibold text-white">
-                      <CountUp end={186} duration={2200} />
+                      <CountUp end={182} duration={1800} startDelay={2300} />
                     </div>
                   </motion.div>
                   <motion.div
@@ -182,7 +182,7 @@ export function DashboardMockup() {
               <div>
                 <div className="text-[10px] text-white/60">Active Hospitals</div>
                 <div className="text-xs font-medium text-white">
-                  <CountUp end={60} duration={2400} suffix="+ Connected" />
+                  <CountUp end={60} duration={1600} startDelay={2500} suffix="+ Connected" />
                 </div>
               </div>
             </div>

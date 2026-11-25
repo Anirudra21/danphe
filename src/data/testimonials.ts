@@ -23,6 +23,18 @@ export const TESTIMONIALS: Testimonial[] = [
     quote:
       "Charak Memorial Hospital strives for excellence in quality, hygiene, and technology, meeting public health needs in the Western Region through innovation and cost-effective solutions.",
   },
+  {
+    name: "Maya Metro Hospital pvt. Ltd.",
+    logo: "/images/clients/maya-metro-hospital.png",
+    quote:
+      "MMTH, part of NEHCO, champions equitable healthcare and quality education through collaborative efforts.",
+  },
+  {
+    name: "Manmohan Hospital",
+    logo: "/images/clients/manmohan-hospital.jpg",
+    quote:
+      "This hospital plays a vital role related to health issues and their solution in the far west development region in Nepal, with great experience and an expert doctors team.",
+  },
 ];
 
 export interface FAQ {
@@ -30,39 +42,40 @@ export interface FAQ {
   answer: string;
 }
 
+/** Real FAQ answers taken from the reference site. */
 export const FAQS: FAQ[] = [
   {
     question: "Why DANPHE is different from other available in the market",
     answer:
-      "DANPHE is the only HMIS built by doctors, for doctors. It is designed from deep clinical experience rather than generic software templates, so every workflow — from OPD registration to discharge summaries — mirrors how hospitals actually operate. Being open-source and enterprise-grade, it offers complete transparency, no vendor lock-in, and the flexibility to customize every module to your institution's exact requirements.",
+      "DANPHE-HMIS with EMR by Imark Digital has been offered to customers for many years, providing advantages in managing business processes more effectively. DANPHE is a 100% web-based HMIS solution available in the market with trust. Unlike other HMIS systems on the market that offer inadequate solutions to meet hospital needs, DANPHE from Imark Digital is capable of controlling inventory, purchase orders, entry planning, accounting, human resource management, and clinical management solutions.",
   },
   {
     question: "What are the security aspects of DANPHE?",
     answer:
-      "DANPHE is secure by design. It enforces role-based access control so staff only see what they are authorized to see, maintains complete audit trails of every action, and protects sensitive patient information with data encryption both in transit and at rest. Regular security reviews and an open codebase let your team audit every line of code.",
+      "As we have been in the market for many years, we have always prioritized security. It has been proven that DANPHE HMIS is fully secure from various unexpected technical intrusions. The software provides valuable ways to protect the centralized database and facilitates access for relevant departments or units with accurate permissions. The database in the system is secured in several ways: Access to the system is restricted to only two entities: the admin and individuals with legal authority (user-based permissions and controls). Software and module logins are effectively password protected. All passwords are individually generated. For security reasons, these passwords need to be changed at regular intervals.",
   },
   {
     question:
       "Is it true that extremely less time is required to implement DANPHE HMIS?",
     answer:
-      "Yes. DANPHE is 100% web-based, so there are no lengthy workstation installations. Pre-configured workflows, rapid data migration tooling and a dedicated onboarding team mean most hospitals go live in a matter of weeks, not months — without disrupting daily operations.",
+      "DANPHE follows a phased-based implementation modality that facilitates timely and cost-effective service. We assert that DANPHE HMIS implementation is faster and more reliable compared to others. We provide a guarantee to our respected clients that their proposed software will go live according to defined protocols and within defined time frames.",
   },
   {
     question:
       "Is DANPHE HMIS suitable for all small to big healthcare institution?",
     answer:
-      "Absolutely. DANPHE scales from small clinics and diagnostic centers to large multi-specialty teaching hospitals. Its modular architecture lets you start with the essentials — such as OPD and billing — and add IPD, OT, pharmacy, lab and inventory modules as your institution grows.",
+      "This is an extremely deep and important question that has been asked many times by most growing industry verticals. Well, don't worry about business size or scale, DANPHE is capable enough to easily get fitted in any size or type of healthcare institution, may it be a small nursing home, a medium-sized hospital, or a large multi-specialty tertiary care center.",
   },
   {
     question:
       "Is it possible to transfer the entire existing data to the newly implemented DANPHE System?",
     answer:
-      "Yes. Our migration specialists map and transfer your existing patient records, billing data and inventories into DANPHE with validation at every step, so you keep full continuity of history while switching to a modern platform.",
+      "Yes, of course. Data migration is feasible in DANPHE, which is a plus point with our latest DANPHE product. In some cases and modules, the facility may not be available as per the rules of the governing body.",
   },
   {
     question:
       "Does Imark Digital offer after sales support services for DANPHE HMIS System?",
     answer:
-      "Yes. Imark Digital provides dedicated 24/7 after-sales support with a responsive help desk, regular updates, and on-site assistance in Nepal. Our support engineers know healthcare operations first-hand, ensuring issues are resolved quickly and thoroughly.",
+      "In case of any inconvenience regarding software operation or implementation, our technical executives are here to resolve all system-related issues and hassles. We have a dedicated team of support engineers assigned to each hospital to take care of their needs.",
   },
 ];

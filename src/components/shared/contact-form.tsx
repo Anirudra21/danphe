@@ -19,7 +19,7 @@ type ContactValues = z.infer<typeof contactSchema>;
 const inputClass =
   "h-11 w-full rounded-xl border border-danphe-border bg-white/80 px-4 text-sm text-danphe-text outline-none transition-all placeholder:text-danphe-text-light/50 focus-visible:ring-2 focus-visible:ring-danphe-accent/30 focus-visible:border-danphe-accent/50";
 
-export function ContactForm() {
+export function ContactForm({ requiredMarks = false }: { requiredMarks?: boolean }) {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [serverError, setServerError] = useState("");
 
@@ -80,7 +80,7 @@ export function ContactForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="firstName" className="block text-sm font-medium text-danphe-text">
-            First Name
+            First Name{requiredMarks ? " *" : ""}
           </label>
           <input
             id="firstName"
@@ -98,7 +98,7 @@ export function ContactForm() {
         </div>
         <div className="space-y-1.5">
           <label htmlFor="lastName" className="block text-sm font-medium text-danphe-text">
-            Last Name
+            Last Name{requiredMarks ? " *" : ""}
           </label>
           <input
             id="lastName"
@@ -119,7 +119,7 @@ export function ContactForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="phone" className="block text-sm font-medium text-danphe-text">
-            Phone Number
+            Phone Number{requiredMarks ? " *" : ""}
           </label>
           <input
             id="phone"
@@ -137,7 +137,7 @@ export function ContactForm() {
         </div>
         <div className="space-y-1.5">
           <label htmlFor="email" className="block text-sm font-medium text-danphe-text">
-            Email address
+            Email address{requiredMarks ? " *" : ""}
           </label>
           <input
             id="email"
@@ -157,7 +157,7 @@ export function ContactForm() {
 
       <div className="space-y-1.5">
         <label htmlFor="message" className="block text-sm font-medium text-danphe-text">
-          Message
+          Message{requiredMarks ? " *" : ""}
         </label>
         <textarea
           id="message"
