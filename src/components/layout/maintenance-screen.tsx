@@ -11,7 +11,7 @@ export async function MaintenanceScreen() {
   return (
     <div className="mesh-gradient-hero flex min-h-screen flex-col items-center justify-center px-4 py-16 text-center">
       <Image
-        src="/images/brand/logo.png"
+        src={s.logo || "/images/brand/logo.png"}
         alt={s.name}
         width={235}
         height={88}

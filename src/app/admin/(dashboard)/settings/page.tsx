@@ -60,9 +60,6 @@ export default async function SettingsAdminPage() {
     favicon: str("site.favicon", "/favicon.ico"),
     socials,
     maintenanceMode: map.get("site.maintenanceMode") === "true",
-    seoTitle: str("seo.defaultTitle", "Danphe Health - a complete solution for HIMS with EMR"),
-    seoDescription: str("seo.defaultDescription", ""),
-    ogImage: str("seo.ogImage", "/images/og/og-image.png"),
   };
   // Expose the raw values to the form (used by the audit diff on save).
   void settingsToValues;
@@ -71,7 +68,7 @@ export default async function SettingsAdminPage() {
     <>
       <PageHeader
         title="Site Settings"
-        description="Company identity, contact details, SEO defaults and maintenance mode."
+        description="Company identity, contact details, social links and maintenance mode. SEO is managed in Content → SEO."
       />
       <SettingsManager initial={initial} emailConfigured={emailConfigured()} />
     </>

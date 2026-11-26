@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
  * Full-screen branded preloader: logo + progress bar + "Loading your healthcare solution…"
  * Fades out after assets have mounted, then unmounts to free the DOM.
  */
-export function Preloader() {
+export function Preloader({ logo = "/images/brand/logo.png" }: { logo?: string }) {
   const [mounted, setMounted] = useState(false);
   const [progress, setProgress] = useState(0);
   const [showText, setShowText] = useState(false);
@@ -59,7 +59,7 @@ export function Preloader() {
               transition={{ duration: 0.4 }}
             >
               <Image
-                src="/images/brand/logo.png"
+                src={logo}
                 alt="Danphe Health"
                 width={235}
                 height={88}

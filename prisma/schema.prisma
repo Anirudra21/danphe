@@ -191,6 +191,87 @@ model DownloadVersion {
   @@index([downloadId])
 }
 
+/// Editable content sections for non-home pages (company, careers, contact, ...)
+/// key: "<page>.<section>" e.g. "company.about" | "contact.cards"
+/// content: JSON payload validated against the field schema registered in
+/// src/lib/page-content.ts (the single source of truth shared by the admin
+/// forms, the API validation and the public renderers).
+model PageSection {
+  id       String   @id @default(cuid())
+  key      String   @unique
+  content  String   @default("{}")
+  visible  Boolean  @default(true)
+  order    Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Per-page SEO overrides. key: route slug e.g. "home" | "company" | "solutions"
+/// ("solution" covers the dynamic /solution/[slug] pages). Empty fields fall
+/// back to the global SEO settings (SiteSetting keys seo.*).
+model PageSeo {
+  key               String   @unique
+  title             String   @default("")
+  description       String   @default("")
+  /// JSON string[] of keywords
+  keywords          String   @default("[]")
+  /// Canonical path override e.g. "/company" (resolved against the site URL)
+  canonical         String   @default("")
+  ogTitle           String   @default("")
+  ogDescription     String   @default("")
+  /// Open Graph / Twitter sharing image (path or absolute URL)
+  ogImage           String   @default("")
+  noindex           Boolean  @default(false)
+  nofollow          Boolean  @default(false)
+  sitemapIncluded   Boolean  @default(true)
+  sitemapPriority   Float    @default(0.5)
+  /// daily | weekly | monthly | yearly
+  sitemapChangeFreq String   @default("monthly")
+  updatedAt         DateTime @updatedAt
+}
+
+/// Company page team members (rendered with photos from the media library)
+model TeamMember {
+  id     String  @id @default(cuid())
+  name   String
+  role   String  @default("")
+  /// Public image URL (media library) or static path
+  photo  String  @default("")
+  order  Int     @default(0)
+  active Boolean @default(true)
+}
+
+/// Careers page job openings
+model JobOpening {
+  id          String  @id @default(cuid())
+  title       String
+  department  String  @default("")
+  location    String  @default("")
+  /// Full-time | Part-time | Contract | Internship
+  type        String  @default("Full-time")
+  description String  @default("")
+  /// Application email; empty falls back to the page default
+  email       String  @default("")
+  active      Boolean @default(true)
+  order       Int     @default(0)
+}
+
+/// News & Events cards (external articles or announcements)
+model NewsPost {
+  id       String  @id @default(cuid())
+  title    String
+  /// ISO date (YYYY-MM-DD); formatted for display at render time
+  date     String  @default("")
+  author   String  @default("")
+  /// Public image URL (media library) or static path
+  image    String  @default("")
+  imageAlt String  @default("")
+  excerpt  String  @default("")
+  /// Optional external article link
+  link     String  @default("")
+  order    Int     @default(0)
+  active   Boolean @default(true)
+}
+
 // ---------------------------------------------------------------------------
 // Media library
 // ---------------------------------------------------------------------------
@@ -313,7 +394,8 @@ model AuditLog {
   actorEmail String   @default("")
   /// CREATE | UPDATE | DELETE | LOGIN | LOGIN_FAILED | PASSWORD_RESET | EXPORT ...
   action     String
-  /// Module | Client | Testimonial | Faq | HomeSection | GlobeMarker | PricingPlan |
+  /// Module | Client | Testimonial | Faq | HomeSection | PageSection | PageSeo |
+  /// TeamMember | JobOpening | NewsPost | GlobeMarker | PricingPlan |
   /// Download | MediaAsset | User | SiteSetting | DemoRequest | ContactMessage | NewsletterSubscriber
   entity     String
   entityId   String?

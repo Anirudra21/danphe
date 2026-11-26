@@ -21,9 +21,6 @@ export const SETTINGS_KEYS = [
   "contact.email",
   "contact.address",
   "site.socials",
-  "seo.defaultTitle",
-  "seo.defaultDescription",
-  "seo.ogImage",
 ] as const;
 
 export const socialIconSchema = z.enum(["facebook", "instagram", "linkedin", "youtube"]);
@@ -62,9 +59,9 @@ export const settingsSchema = z.object({
     )
     .max(8),
   maintenanceMode: z.boolean(),
-  seoTitle: z.string().trim().min(1).max(200),
-  seoDescription: z.string().trim().max(300),
-  ogImage: z.string().trim().max(500),
+  // NOTE: SEO defaults (seo.*) are managed by the dedicated SEO module
+  // (/admin/content/seo) — kept out of this schema on purpose so there is
+  // exactly one editor for those keys.
 });
 export type SettingsPayload = z.infer<typeof settingsSchema>;
 
@@ -93,8 +90,5 @@ export function settingsToValues(payload: SettingsPayload): Record<string, strin
     "contact.email": payload.email,
     "contact.address": payload.address,
     "site.socials": JSON.stringify(payload.socials),
-    "seo.defaultTitle": payload.seoTitle,
-    "seo.defaultDescription": payload.seoDescription,
-    "seo.ogImage": payload.ogImage,
   };
 }

@@ -28,15 +28,13 @@ import {
   getCtaContent,
   getSettings,
 } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  // absolute: the home title must match the reference exactly, without the
-  // layout's "- <site name>" template suffix.
-  title: { absolute: "Danphe Health - a complete solution for HIMS with EMR" },
-  description:
-    "Danphe Health is a complete solution for HIMS with EMR, offering precision in healthcare information management",
-  alternates: { canonical: "/" },
-};
+// SEO is managed in the admin (Content → SEO, key "home"); the home title is
+// absolute so the layout's "- <site name>" template suffix is not appended.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata("home");
+}
 
 /** Default section order (used when the database is unreachable). */
 const DEFAULT_ORDER = [

@@ -20,8 +20,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
-  SUPER_ADMIN: "Full access: content, leads, users, settings and the audit log",
-  EDITOR: "Content management: modules, clients, testimonials, FAQs, homepage, globe, pricing, downloads and media",
+  SUPER_ADMIN: "Full access: content, SEO, leads, users, settings and the audit log",
+  EDITOR: "Content management: modules, clients, testimonials, FAQs, homepage, pages, SEO, globe, pricing, downloads and media",
   SALES: "Leads management: demo requests, contact messages and newsletter subscribers",
 };
 

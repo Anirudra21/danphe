@@ -108,9 +108,6 @@ describe("settings schema", () => {
       { label: "LinkedIn", href: "#", icon: "linkedin" },
     ],
     maintenanceMode: false,
-    seoTitle: "Danphe Health",
-    seoDescription: "HIMS with EMR",
-    ogImage: "/images/og/og-image.png",
   };
 
   test("accepts the seeded payload (including # placeholder socials)", () => {
@@ -136,9 +133,8 @@ describe("settings schema", () => {
     ).toBe(false);
   });
 
-  test("rejects empty company name and seo title", () => {
+  test("rejects empty company name", () => {
     expect(settingsSchema.safeParse({ ...valid, companyName: "" }).success).toBe(false);
-    expect(settingsSchema.safeParse({ ...valid, seoTitle: "" }).success).toBe(false);
   });
 });
 
@@ -205,3 +201,108 @@ describe("mediaUrl", () => {
     expect(mediaUrl("")).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Page content registry (admin "Pages" module)
+// ---------------------------------------------------------------------------
+
+import { PAGES, getSectionDef, ALL_SECTION_KEYS } from "@/lib/page-content";
+import { sectionContentSchema } from "@/lib/page-validation";
+
+describe("page content registry", () => {
+  test("every page has a unique key, path and at least one section", () => {
+    const keys = PAGES.map((p) => p.key);
+    const paths = PAGES.map((p) => p.path);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const p of PAGES) expect(p.sections.length).toBeGreaterThan(0);
+  });
+
+  test("section keys are globally unique and prefixed with their page key", () => {
+    expect(new Set(ALL_SECTION_KEYS).size).toBe(ALL_SECTION_KEYS.length);
+    for (const page of PAGES) {
+      for (const s of page.sections) expect(s.key.startsWith(`${page.key}.`)).toBe(true);
+    }
+  });
+
+  test("every section's defaults align with its declared fields", () => {
+    for (const page of PAGES) {
+      for (const s of page.sections) {
+        const fieldKeys = s.fields.map((f) => f.key);
+        for (const [key, value] of Object.entries(s.defaults)) {
+          // defaults may only reference declared fields (or nothing else)
+          expect(fieldKeys).toContain(key);
+          // lines fields default to arrays, everything else to scalars
+          const field = s.fields.find((f) => f.key === key)!;
+          if (field.type === "lines") expect(Array.isArray(value)).toBe(true);
+          if (field.type === "object-list") {
+            expect(Array.isArray(value)).toBe(true);
+            for (const item of value as Record<string, unknown>[]) {
+              for (const subKey of Object.keys(item)) {
+                expect(field.fields.map((f) => f.key)).toContain(subKey);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test("unknown section keys have no schema", () => {
+    expect(getSectionDef("nope.nada")).toBeUndefined();
+    expect(sectionContentSchema("nope.nada")).toBeNull();
+  });
+
+  test("registry defaults validate against their zod schema", () => {
+    for (const key of ALL_SECTION_KEYS) {
+      const schema = sectionContentSchema(key);
+      const def = getSectionDef(key)!;
+      expect(schema).not.toBeNull();
+      const result = schema!.safeParse(def.defaults);
+      if (!result.success) {
+        throw new Error(
+          `Section ${key} defaults fail validation: ${result.error.issues
+            .map((i) => `${i.path.join(".")}: ${i.message}`)
+            .join("; ")}`
+        );
+      }
+    }
+  });
+});
+
+describe("page section validation", () => {
+  test("accepts a valid hero payload and strips nothing", () => {
+    const schema = sectionContentSchema("company.hero")!;
+    const ok = schema.safeParse({
+      title: ["Line one", "Line two"],
+      subtitle: "A subtitle",
+    });
+    expect(ok.success).toBe(true);
+  });
+
+  test("rejects unknown keys (strict object)", () => {
+    const schema = sectionContentSchema("company.hero")!;
+    expect(schema.safeParse({ title: ["x"], subtitle: "y", bogus: 1 }).success).toBe(false);
+  });
+
+  test("rejects non-array lines values", () => {
+    const schema = sectionContentSchema("company.support")!;
+    expect(
+      schema.safeParse({ heading: "H", body: "B", lead: "L", items: "not-an-array", image: "", imageAlt: "" }).success
+    ).toBe(false);
+  });
+
+  test("rejects object-list items with wrong shapes", () => {
+    const schema = sectionContentSchema("company.pillars")!;
+    expect(
+      schema.safeParse({ heading: "H", subtitle: "S", stats: [{ value: "twelve", label: "L", suffix: "" }] }).success
+    ).toBe(false);
+  });
+
+  test("enforces object-list max length", () => {
+    const schema = sectionContentSchema("contact.cards")!;
+    const cards = Array.from({ length: 7 }, (_, i) => ({ title: `T${i}`, email: "a@b.co", phone: "+977" }));
+    expect(schema.safeParse({ cards }).success).toBe(false);
+  });
+});
+

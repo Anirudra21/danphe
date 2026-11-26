@@ -6,6 +6,7 @@ import { CLIENTS, MARQUEE_CLIENTS, type Client as ClientShape } from "@/data/cli
 import { TESTIMONIALS, FAQS, type Testimonial as TestimonialShape, type FAQ } from "@/data/testimonials";
 import { GLOBE_COUNTRIES, type GlobeCountry } from "@/data/countries";
 import { SITE, type SocialLink } from "@/data/site";
+import { getPageDef } from "@/lib/page-content";
 
 /**
  * Cached content access for the PUBLIC site.
@@ -23,9 +24,14 @@ export const CONTENT_TAGS = [
   "testimonials",
   "faqs",
   "homepage",
+  "pages",
+  "team",
+  "jobs",
+  "news",
   "globe",
   "pricing",
   "downloads",
+  "seo",
   "settings",
 ] as const;
 
@@ -95,6 +101,8 @@ async function loadCoreModules(): Promise<ModuleShape[]> {
       imageAlt: m.imageAlt,
       features: parseJsonArray(m.features),
       keyFeatures: parseJsonArray(m.keyFeatures),
+      ...(m.seoTitle ? { seoTitle: m.seoTitle } : {}),
+      ...(m.seoDescription ? { seoDescription: m.seoDescription } : {}),
     }));
   }, MODULES);
 }
@@ -384,6 +392,210 @@ export const getCtaContent = unstable_cache(
     }, DEFAULT_CTA),
   ["public-cta"],
   { tags: ["homepage"] }
+);
+
+// ---------------------------------------------------------------------------
+// Page sections, team, jobs, news (admin "Pages" module)
+// ---------------------------------------------------------------------------
+
+export interface PageSectionRow {
+  content: Record<string, unknown>;
+  visible: boolean;
+  order: number;
+}
+
+/** True when the stored value should override the default (non-empty). */
+function isOverride(v: unknown): boolean {
+  if (v === null || v === undefined) return false;
+  if (typeof v === "string") return v !== "";
+  if (Array.isArray(v)) return v.length > 0;
+  return true;
+}
+
+/** DB content merged over the registry defaults (per top-level field). */
+export function mergeSectionDefaults(
+  content: Record<string, unknown>,
+  defaults: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...defaults };
+  for (const [k, v] of Object.entries(content)) {
+    if (isOverride(v)) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * All editable sections of one page, defaults merged in, keyed by section key
+ * (without the page prefix, e.g. { hero: {...}, about: {...} }).
+ * `visible` reports section visibility; a missing row renders defaults visible.
+ */
+export const getPageContent = unstable_cache(
+  async (pageKey: string): Promise<{ sections: Record<string, Record<string, unknown>>; visible: Record<string, boolean> }> => {
+    const def = getPageDef(pageKey);
+    if (!def) return { sections: {}, visible: {} };
+    const sections: Record<string, Record<string, unknown>> = {};
+    const visible: Record<string, boolean> = {};
+    const rows = await safeRead(
+      async () => {
+        const found = await db.pageSection.findMany({ where: { key: { startsWith: `${pageKey}.` } } });
+        return found.map((row) => ({ key: row.key, content: row.content, visible: row.visible }));
+      },
+      [] as { key: string; content: string; visible: boolean }[]
+    );
+    const byKey = new Map(rows.map((r) => [r.key, r] as const));
+    for (const section of def.sections) {
+      const shortKey = section.key.slice(pageKey.length + 1);
+      const row = byKey.get(section.key);
+      const stored = row ? parseJson<Record<string, unknown>>(row.content, {}) : {};
+      sections[shortKey] = mergeSectionDefaults(stored, section.defaults);
+      visible[shortKey] = row ? row.visible : true;
+    }
+    return { sections, visible };
+  },
+  ["public-page-content"],
+  { tags: ["pages"] }
+);
+
+export interface TeamMemberItem {
+  name: string;
+  role: string;
+  photo: string;
+}
+
+const FALLBACK_TEAM: TeamMemberItem[] = [
+  { name: "Ram P. Dhungana", role: "Chairman", photo: "/images/team/ram-dhungana.jpg" },
+  { name: "Dr Prabhat Adhikari, MD", role: "Co-Founder and\nClinical Director", photo: "/images/team/prabhat-adhikari.jpg" },
+  { name: "Shiv P Koirala", role: "Co-Founder and\nTechnical Director", photo: "/images/team/shiv-koirala.jpg" },
+  { name: "Dr.Binod Dhungana, MD, MBA", role: "Co-founder and Director", photo: "/images/team/binod-dhungana.jpg" },
+];
+
+export const getTeamMembers = unstable_cache(
+  async (): Promise<TeamMemberItem[]> =>
+    safeRead(async () => {
+      // An empty table is deliberate (admin hid all members) - no fallback.
+      const rows = await db.teamMember.findMany({ where: { active: true }, orderBy: { order: "asc" } });
+      return rows.map((m) => ({ name: m.name, role: m.role, photo: m.photo }));
+    }, FALLBACK_TEAM),
+  ["public-team"],
+  { tags: ["team"] }
+);
+
+export interface JobOpeningItem {
+  title: string;
+  department: string;
+  location: string;
+  type: string;
+  description: string;
+  email: string;
+}
+
+const FALLBACK_JOBS: JobOpeningItem[] = [
+  {
+    title: "Senior React Developer",
+    department: "Engineering",
+    location: "Kathmandu, Nepal",
+    type: "Full-time",
+    description: "We are looking for an experienced React developer to join our frontend team working on Danphe HMIS.",
+    email: "",
+  },
+  {
+    title: "QA Engineer",
+    department: "Quality Assurance",
+    location: "Kathmandu, Nepal",
+    type: "Full-time",
+    description: "Join our QA team to ensure the highest quality of our hospital management software.",
+    email: "",
+  },
+];
+
+export const getJobOpenings = unstable_cache(
+  async (): Promise<JobOpeningItem[]> =>
+    safeRead(async () => {
+      const rows = await db.jobOpening.findMany({ where: { active: true }, orderBy: { order: "asc" } });
+      if (rows.length === 0) return FALLBACK_JOBS;
+      return rows.map((j) => ({
+        title: j.title,
+        department: j.department,
+        location: j.location,
+        type: j.type,
+        description: j.description,
+        email: j.email,
+      }));
+    }, FALLBACK_JOBS),
+  ["public-jobs"],
+  { tags: ["jobs"] }
+);
+
+export interface NewsPostItem {
+  title: string;
+  date: string;
+  author: string;
+  image: string;
+  imageAlt: string;
+  excerpt: string;
+  link: string;
+}
+
+const FALLBACK_NEWS: NewsPostItem[] = [
+  {
+    title: "Navigating the Healthcare Landscape: A Comprehensive Guide to HIPAA Compliance in Hospitals.",
+    date: "Jan 8, 2024",
+    author: "Danphe Health",
+    image: "/images/news/hipaa-compliance.jpg",
+    imageAlt: "Navigating the Healthcare Landscape: A Comprehensive Guide to HIPAA Compliance in Hospitals.",
+    excerpt:
+      "In the ever-evolving realm of healthcare, safeguarding patient information is of paramount importance. The Health Insurance Portability and Accountability Act (HIPAA) plays a central role in ensuring the confidentiality, integrity, and availability of patient data.",
+    link: "",
+  },
+  {
+    title: "2023 Recap of AI developments",
+    date: "Jan 3, 2024",
+    author: "Digwatch",
+    image: "/images/news/ai-recap.png",
+    imageAlt: "2023 Recap of AI developments",
+    excerpt:
+      "In the swiftly evolving landscape of the artificial intelligence technology, returning to the incipit of this revolutionary invention's precise moment of origin is complex. However, in the third decade of the 20th century, the earliest materialisation of such ideas and concepts occurred in literature.",
+    link: "",
+  },
+  {
+    title: "Importance of Electronic Health Records in Nursing",
+    date: "May 4, 2023",
+    author: "Regis College",
+    image: "/images/news/ehr-nursing.jpg",
+    imageAlt: "Importance of Electronic Health Records in Nursing",
+    excerpt:
+      "In 2009, only 12% of hospitals used EHRs, according to the Office of the National Coordinator for Health Information Technology. By 2021 — thanks in part to $27 billion in financial incentives from Congress — EHRs were almost universal, with 96% of hospitals adopting them.",
+    link: "",
+  },
+  {
+    title: "How do electronic health records (EHR or EMR) make healthcare better?",
+    date: "Feb 17, 2023",
+    author: "Eduhealth System",
+    image: "/images/news/ehr-emr-better.jpg",
+    imageAlt: "How do electronic health records (EHR or EMR) make healthcare better?",
+    excerpt:
+      "There is a growing interest in EHRs around the world. Technology and innovations are changing the health industry, governments and organizations are focusing on providing better health services to the public.",
+    link: "",
+  },
+];
+
+export const getNewsPosts = unstable_cache(
+  async (): Promise<NewsPostItem[]> =>
+    safeRead(async () => {
+      const rows = await db.newsPost.findMany({ where: { active: true }, orderBy: { order: "asc" } });
+      if (rows.length === 0) return FALLBACK_NEWS;
+      return rows.map((n) => ({
+        title: n.title,
+        date: n.date,
+        author: n.author,
+        image: n.image,
+        imageAlt: n.imageAlt,
+        excerpt: n.excerpt,
+        link: n.link,
+      }));
+    }, FALLBACK_NEWS),
+  ["public-news"],
+  { tags: ["news"] }
 );
 
 // ---------------------------------------------------------------------------

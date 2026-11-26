@@ -16,6 +16,7 @@ interface HeaderSettings {
   phone?: string;
   phoneDisplay?: string;
   socials?: SocialLink[];
+  logo?: string;
 }
 
 function SocialLinks({ socials, light }: { socials: readonly SocialLink[]; light?: boolean }) {
@@ -47,6 +48,7 @@ export function Header({ settings }: { settings?: HeaderSettings }) {
   const phone = settings?.phone ?? SITE.phone;
   const phoneDisplay = settings?.phoneDisplay ?? SITE.phoneDisplay;
   const socials: readonly SocialLink[] = settings?.socials ?? SITE.socials;
+  const logo = settings?.logo || "/images/brand/logo.png";
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [atTop, setAtTop] = useState(true);
@@ -132,7 +134,7 @@ export function Header({ settings }: { settings?: HeaderSettings }) {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 lg:px-6">
           <Link href="/" aria-label="Danphe Health Home">
             <Image
-              src="/images/brand/logo.png"
+              src={logo}
               alt="Danphe Health Logo"
               width={235}
               height={88}
@@ -208,7 +210,7 @@ export function Header({ settings }: { settings?: HeaderSettings }) {
               <div className="flex items-center justify-between border-b border-white/10 p-5">
                 <Link href="/" aria-label="Danphe Health Home">
                   <Image
-                    src="/images/brand/logo.png"
+                    src={logo}
                     alt="Danphe Health Logo"
                     width={235}
                     height={88}

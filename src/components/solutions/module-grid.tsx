@@ -7,7 +7,15 @@ import { ArrowRight } from "lucide-react";
 import { MODULES, type Module } from "@/data/modules";
 
 /** Grid of the nine core HIMS module cards with staggered reveal. */
-export function ModuleGrid({ modules }: { modules?: Module[] }) {
+export function ModuleGrid({
+  modules,
+  heading,
+  tagline,
+}: {
+  modules?: Module[];
+  heading?: string;
+  tagline?: string;
+}) {
   const reduced = useReducedMotion();
   const LIST = modules ?? MODULES;
   return (
@@ -15,8 +23,10 @@ export function ModuleGrid({ modules }: { modules?: Module[] }) {
       <div className="mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
           <div className="mx-auto mb-4 h-1 w-12 rounded-full bg-danphe-accent" aria-hidden />
-          <h2 className="text-2xl font-bold text-danphe-primary sm:text-3xl">Explore our HIMS Module</h2>
-          <p className="mt-3 text-danphe-text-light">Precision in Healthcare Information Management</p>
+          <h2 className="text-2xl font-bold text-danphe-primary sm:text-3xl">
+            {heading || "Explore our HIMS Module"}
+          </h2>
+          <p className="mt-3 text-danphe-text-light">{tagline || "Precision in Healthcare Information Management"}</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {LIST.map((m, i) => (

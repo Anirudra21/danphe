@@ -5,8 +5,16 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarCheck, Check } from "lucide-react";
 import { MODULES } from "@/data/modules";
 import { FaqAccordion } from "@/components/shared/faq-accordion";
-import { getModules, getModuleFaqs, getFaqs } from "@/lib/content";
+import { JsonLd } from "@/components/shared/json-ld";
+import { getModules, getModuleFaqs, getFaqs, getSettings } from "@/lib/content";
 import { sanitizeModuleDescription } from "@/lib/module-server";
+import {
+  buildPageMetadata,
+  breadcrumbJsonLd,
+  faqPageJsonLd,
+  softwareApplicationJsonLd,
+  getGlobalSeo,
+} from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -22,21 +30,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const mod = modules.find((m) => m.slug === slug);
   if (!mod) return {};
   const descriptionText = mod.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  return {
-    title: mod.title,
-    description: descriptionText.slice(0, 158),
-    alternates: { canonical: `/solution/${mod.slug}` },
-    openGraph: {
-      title: `${mod.title} - Danphe Health`,
-      description: mod.tagline,
-      images: [{ url: mod.image, alt: mod.imageAlt || mod.title }],
-    },
-  };
+  return buildPageMetadata("solution", {
+    path: `/solution/${mod.slug}`,
+    // Dynamic pages: the module's own title/tagline/SEO fields win; the
+    // "solution" PageSeo row only provides og/robots/keywords fallbacks.
+    skipPageTitleOverrides: true,
+    titleFallback: mod.seoTitle || mod.title,
+    descriptionFallback: mod.seoDescription || mod.tagline || descriptionText.slice(0, 158),
+  });
 }
 
 export default async function SolutionDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const [modules, moduleFaqs] = await Promise.all([getModules(), getModuleFaqs(slug)]);
+  const [modules, moduleFaqs, settings, globalSeo] = await Promise.all([
+    getModules(),
+    getModuleFaqs(slug),
+    getSettings(),
+    getGlobalSeo(),
+  ]);
   const mod = modules.find((m) => m.slug === slug);
   if (!mod) notFound();
 
@@ -45,6 +56,23 @@ export default async function SolutionDetailPage({ params }: PageProps) {
   const descriptionHtml = sanitizeModuleDescription(mod.description);
   // Fall back to the global FAQs when this module has none of its own.
   const faqs = moduleFaqs.length > 0 ? moduleFaqs : await getFaqs();
+
+  const base = settings.url.replace(/\/$/, "");
+  const structuredData: Record<string, unknown>[] = globalSeo.structuredData
+    ? [
+        softwareApplicationJsonLd({
+          name: mod.title,
+          description: mod.tagline,
+          url: `${base}/solution/${mod.slug}`,
+          siteName: settings.name,
+        }),
+        breadcrumbJsonLd([
+          { name: "Home", path: `${base}/` },
+          { name: "Solutions", path: `${base}/solutions` },
+          { name: mod.title, path: `${base}/solution/${mod.slug}` },
+        ]),
+      ].concat(faqs.length > 0 ? [faqPageJsonLd(faqs) as Record<string, unknown>] : [])
+    : [];
 
   return (
     <>
@@ -154,6 +182,8 @@ export default async function SolutionDetailPage({ params }: PageProps) {
           </p>
         </div>
       </section>
+
+      {structuredData.length > 0 ? <JsonLd data={structuredData} /> : null}
     </>
   );
 }

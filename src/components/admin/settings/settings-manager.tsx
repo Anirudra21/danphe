@@ -17,11 +17,13 @@ import { mediaUrl } from "@/components/admin/media-url";
 import { MediaPickerField } from "@/components/admin/media/media-picker";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { settingsSchema, SOCIAL_ICON_OPTIONS, type SettingsPayload } from "@/lib/settings";
-import { AlertTriangle, Loader2, Mail, Plus, Save, Trash2, Wrench } from "lucide-react";
+import { AlertTriangle, Loader2, Mail, Plus, Save, Search, Trash2, Wrench } from "lucide-react";
+import Link from "next/link";
 
 /**
- * Site Settings form: brand, contact, social links, SEO, footer, maintenance
- * mode and an SMTP test button. Unsaved-changes warning + sticky save bar.
+ * Site Settings form: brand, contact, social links, footer, maintenance mode
+ * and an SMTP test button. SEO defaults live in the dedicated SEO module
+ * (Content → SEO). Unsaved-changes warning + sticky save bar.
  */
 export function SettingsManager({
   initial,
@@ -94,9 +96,6 @@ export function SettingsManager({
 
   const logo = watch("logo");
   const favicon = watch("favicon");
-  const ogImage = watch("ogImage");
-  const seoTitle = watch("seoTitle") ?? "";
-  const seoDescription = watch("seoDescription") ?? "";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pb-20">
@@ -257,37 +256,23 @@ export function SettingsManager({
           </CardContent>
         </Card>
 
-        {/* SEO */}
+        {/* SEO pointer card — the SEO module owns those settings */}
         <Card>
           <CardHeader>
             <CardTitle>SEO &amp; Open Graph</CardTitle>
-            <CardDescription>Default metadata for every public page.</CardDescription>
+            <CardDescription>Managed in the dedicated SEO module.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between">
-                <Label htmlFor="seoTitle">Default title</Label>
-                <span className="text-[10px] text-muted-foreground">{seoTitle.length}/200</span>
-              </div>
-              <Input id="seoTitle" {...register("seoTitle")} />
-              {formState.errors.seoTitle ? (
-                <p className="text-xs text-destructive">{formState.errors.seoTitle.message}</p>
-              ) : null}
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between">
-                <Label htmlFor="seoDescription">Default description</Label>
-                <span className="text-[10px] text-muted-foreground">{seoDescription.length}/300</span>
-              </div>
-              <Textarea id="seoDescription" rows={3} {...register("seoDescription")} />
-            </div>
-            <MediaPickerField
-              label="Open Graph image"
-              folder="brand"
-              aspect="wide"
-              value={ogImage ? { path: ogImage, publicUrl: mediaUrl(ogImage) ?? ogImage } : null}
-              onChange={(m) => setValue("ogImage", m?.path ?? "", { shouldDirty: true })}
-            />
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Default titles, descriptions, keywords, sharing images, robots directives, structured data and per-page
+              SEO overrides are managed in one place.
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-3">
+              <Link href="/admin/content/seo">
+                <Search className="mr-2 h-4 w-4" aria-hidden />
+                Open SEO settings
+              </Link>
+            </Button>
           </CardContent>
         </Card>
 

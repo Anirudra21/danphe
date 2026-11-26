@@ -37,9 +37,6 @@ export function toPayload(rows: { key: string; value: string }[]): SettingsPaylo
     favicon: str("site.favicon", "/favicon.ico"),
     socials,
     maintenanceMode: map.get("site.maintenanceMode") === "true",
-    seoTitle: str("seo.defaultTitle", "Danphe Health - a complete solution for HIMS with EMR"),
-    seoDescription: str("seo.defaultDescription"),
-    ogImage: str("seo.ogImage", "/images/og/og-image.png"),
   };
 }
 

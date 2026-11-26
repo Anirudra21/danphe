@@ -13,6 +13,9 @@ export interface Module {
   features: string[];
   /** First four features shown by default in the home module explorer */
   keyFeatures: string[];
+  /** Optional per-module SEO overrides (admin module editor) */
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export const MODULES: Module[] = [

@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/shared/page-hero";
 import { ClientsGrid } from "@/components/pages/clients-grid";
-import { getClients } from "@/lib/content";
+import { getClients, getPageContent } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Our Clients — Trusted by 53+ Hospitals",
-  description:
-    "Danphe Health is trusted by 53+ hospitals and healthcare institutions across Nepal and beyond, including Manipal, Tilganga, APF Hospital, Charak and many more.",
-  alternates: { canonical: "/clients" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata("clients");
+}
+
+function text(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
 
 export default async function ClientsPage() {
-  // Clients come from the database (editable in the admin); the static list
-  // is the fallback when the database is unreachable.
-  const clients = await getClients();
+  // Hero comes from the Pages module (Clients); the client list comes from
+  // the Clients admin module.
+  const [clients, { sections: c }] = await Promise.all([getClients(), getPageContent("clients")]);
+  const hero = c.hero ?? {};
   return (
     <>
-      <PageHero
-        title="Our Clients"
-        subtitle="Trusted by 53+ hospitals and healthcare institutions across Nepal and beyond"
-      />
+      <PageHero title={text(hero.title)} subtitle={text(hero.subtitle)} />
       <ClientsGrid clients={clients} />
     </>
   );

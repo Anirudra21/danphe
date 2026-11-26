@@ -25,6 +25,8 @@ import { CLIENTS, MARQUEE_CLIENTS } from "../src/data/clients";
 import { TESTIMONIALS, FAQS } from "../src/data/testimonials";
 import { GLOBE_COUNTRIES } from "../src/data/countries";
 import { SITE } from "../src/data/site";
+import { PAGES } from "../src/lib/page-content";
+import { SEO_PAGES } from "../src/lib/seo";
 
 const db = new PrismaClient();
 
@@ -293,6 +295,157 @@ async function seedHomeSections() {
   console.log(`[seed] homepage sections: ${HOME_SECTIONS.length}`);
 }
 
+async function seedPageSections() {
+  let order = 0;
+  let count = 0;
+  for (const page of PAGES) {
+    for (const section of page.sections) {
+      await db.pageSection.upsert({
+        where: { key: section.key },
+        create: {
+          key: section.key,
+          content: JSON.stringify(section.defaults),
+          visible: true,
+          order: order++,
+        },
+        // Existing rows keep admin edits; only order is restored.
+        update: { order: order - 1 },
+      });
+      count++;
+    }
+  }
+  console.log(`[seed] page sections: ${count}`);
+}
+
+async function seedPageSeo() {
+  for (const page of SEO_PAGES) {
+    await db.pageSeo.upsert({
+      where: { key: page.key },
+      create: {
+        key: page.key,
+        title: "",
+        description: "",
+        keywords: "[]",
+        sitemapIncluded: true,
+        sitemapPriority: page.priority,
+        sitemapChangeFreq: page.changeFreq,
+      },
+      update: {
+        sitemapIncluded: true,
+        sitemapPriority: page.priority,
+        sitemapChangeFreq: page.changeFreq,
+      },
+    });
+  }
+  console.log(`[seed] page SEO rows: ${SEO_PAGES.length}`);
+}
+
+const TEAM = [
+  { name: "Ram P. Dhungana", role: "Chairman", photo: "/images/team/ram-dhungana.jpg" },
+  { name: "Dr Prabhat Adhikari, MD", role: "Co-Founder and\nClinical Director", photo: "/images/team/prabhat-adhikari.jpg" },
+  { name: "Shiv P Koirala", role: "Co-Founder and\nTechnical Director", photo: "/images/team/shiv-koirala.jpg" },
+  { name: "Dr.Binod Dhungana, MD, MBA", role: "Co-founder and Director", photo: "/images/team/binod-dhungana.jpg" },
+];
+
+async function seedTeam() {
+  const existing = await db.teamMember.count();
+  if (existing > 0) {
+    console.log(`[seed] team members: ${existing} (kept)`);
+    return;
+  }
+  let order = 0;
+  for (const member of TEAM) {
+    await db.teamMember.create({ data: { ...member, order: order++, active: true } });
+  }
+  console.log(`[seed] team members: ${TEAM.length}`);
+}
+
+const JOBS = [
+  {
+    title: "Senior React Developer",
+    department: "Engineering",
+    location: "Kathmandu, Nepal",
+    type: "Full-time",
+    description: "We are looking for an experienced React developer to join our frontend team working on Danphe HMIS.",
+  },
+  {
+    title: "QA Engineer",
+    department: "Quality Assurance",
+    location: "Kathmandu, Nepal",
+    type: "Full-time",
+    description: "Join our QA team to ensure the highest quality of our hospital management software.",
+  },
+];
+
+async function seedJobs() {
+  const existing = await db.jobOpening.count();
+  if (existing > 0) {
+    console.log(`[seed] job openings: ${existing} (kept)`);
+    return;
+  }
+  let order = 0;
+  for (const job of JOBS) {
+    await db.jobOpening.create({ data: { ...job, email: "", active: true, order: order++ } });
+  }
+  console.log(`[seed] job openings: ${JOBS.length}`);
+}
+
+const NEWS = [
+  {
+    title: "Navigating the Healthcare Landscape: A Comprehensive Guide to HIPAA Compliance in Hospitals.",
+    date: "2024-01-08",
+    author: "Danphe Health",
+    image: "/images/news/hipaa-compliance.jpg",
+    imageAlt: "Navigating the Healthcare Landscape: A Comprehensive Guide to HIPAA Compliance in Hospitals.",
+    excerpt:
+      "In the ever-evolving realm of healthcare, safeguarding patient information is of paramount importance. The Health Insurance Portability and Accountability Act (HIPAA) plays a central role in ensuring the confidentiality, integrity, and availability of patient data.",
+    link: "",
+  },
+  {
+    title: "2023 Recap of AI developments",
+    date: "2024-01-03",
+    author: "Digwatch",
+    image: "/images/news/ai-recap.png",
+    imageAlt: "2023 Recap of AI developments",
+    excerpt:
+      "In the swiftly evolving landscape of the artificial intelligence technology, returning to the incipit of this revolutionary invention's precise moment of origin is complex. However, in the third decade of the 20th century, the earliest materialisation of such ideas and concepts occurred in literature.",
+    link: "",
+  },
+  {
+    title: "Importance of Electronic Health Records in Nursing",
+    date: "2023-05-04",
+    author: "Regis College",
+    image: "/images/news/ehr-nursing.jpg",
+    imageAlt: "Importance of Electronic Health Records in Nursing",
+    excerpt:
+      "In 2009, only 12% of hospitals used EHRs, according to the Office of the National Coordinator for Health Information Technology. By 2021 — thanks in part to $27 billion in financial incentives from Congress — EHRs were almost universal, with 96% of hospitals adopting them.",
+    link: "",
+  },
+  {
+    title: "How do electronic health records (EHR or EMR) make healthcare better?",
+    date: "2023-02-17",
+    author: "Eduhealth System",
+    image: "/images/news/ehr-emr-better.jpg",
+    imageAlt: "How do electronic health records (EHR or EMR) make healthcare better?",
+    excerpt:
+      "There is a growing interest in EHRs around the world. Technology and innovations are changing the health industry, governments and organizations are focusing on providing better health services to the public.",
+    link: "",
+  },
+];
+
+async function seedNews() {
+  const existing = await db.newsPost.count();
+  if (existing > 0) {
+    console.log(`[seed] news posts: ${existing} (kept)`);
+    return;
+  }
+  let order = 0;
+  for (const post of NEWS) {
+    await db.newsPost.create({ data: { ...post, active: true, order: order++ } });
+  }
+  console.log(`[seed] news posts: ${NEWS.length}`);
+}
+
 async function seedGlobe() {
   let order = 0;
   for (const g of GLOBE_COUNTRIES) {
@@ -383,6 +536,19 @@ async function seedSettings() {
     "seo.defaultTitle": "Danphe Health - a complete solution for HIMS with EMR",
     "seo.defaultDescription": SITE.description,
     "seo.ogImage": "/images/og/og-image.png",
+    "seo.keywords": JSON.stringify([
+      "Danphe Health",
+      "HIMS",
+      "healthcare information management system",
+      "Top HIMS system in Nepal",
+      "Complete HIMS Solution in Nepal",
+      "OPD management system in Nepal",
+      "Payroll management system in Nepal",
+    ]),
+    "seo.twitterHandle": "@DanpheHealth",
+    "seo.twitterCard": "summary_large_image",
+    "seo.robotsMaster": "index",
+    "seo.structuredData": "true",
   };
   for (const [key, value] of Object.entries(settings)) {
     await db.siteSetting.upsert({
@@ -571,6 +737,11 @@ async function main() {
   await seedTestimonials();
   await seedFaqs();
   await seedHomeSections();
+  await seedPageSections();
+  await seedPageSeo();
+  await seedTeam();
+  await seedJobs();
+  await seedNews();
   await seedGlobe();
   await seedPricing();
   await seedDownloads();
