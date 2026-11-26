@@ -3,17 +3,30 @@ import Image from "next/image";
 import { ArrowLeft, SearchX } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { getSettings } from "@/lib/content";
 
-export default function NotFound() {
+export default async function NotFound() {
+  // Same admin-managed settings the public layout passes to the chrome.
+  const s = await getSettings();
+  const logo = s.logo || "/images/brand/logo.png";
+
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
+      <Header
+        settings={{
+          email: s.email,
+          phone: s.phone,
+          phoneDisplay: s.phoneDisplay,
+          socials: s.socials,
+          logo: s.logo,
+        }}
+      />
       <main className="flex-1">
         <section className="mesh-gradient-hero flex min-h-[80vh] items-center justify-center py-24">
           <div className="mx-auto max-w-xl px-4 text-center">
             <Image
-              src="/images/brand/logo.png"
-              alt="Danphe Health"
+              src={logo}
+              alt={s.name || "Danphe Health"}
               width={235}
               height={88}
               style={{ width: "auto" }}
@@ -46,7 +59,16 @@ export default function NotFound() {
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer
+        settings={{
+          address: s.address,
+          phoneDisplay: s.phoneDisplay,
+          phone: s.phone,
+          email: s.email,
+          copyright: s.copyright,
+          socials: s.socials,
+        }}
+      />
     </div>
   );
 }
