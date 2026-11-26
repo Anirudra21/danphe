@@ -533,6 +533,8 @@ async function seedSettings() {
     "contact.email": SITE.email,
     "contact.address": SITE.address,
     "site.socials": JSON.stringify(SITE.socials),
+    "site.logo": "/images/brand/logo.png",
+    "site.favicon": "/favicon.ico",
     "seo.defaultTitle": "Danphe Health - a complete solution for HIMS with EMR",
     "seo.defaultDescription": SITE.description,
     "seo.ogImage": "/images/og/og-image.png",
