@@ -12,8 +12,7 @@
  *  - Sample leads power the dashboard charts; disable with
  *    SEED_SAMPLE_LEADS=false.
  *
- * Works against both the local SQLite dev database and the Supabase Postgres
- * database (same Prisma API).
+ * Targets the local SQLite database at db/custom.db (DATABASE_URL).
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";

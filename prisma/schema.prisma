@@ -197,7 +197,7 @@ model MediaAsset {
   id           String   @id @default(cuid())
   /// Storage path (bucket key) or public path for static assets
   path         String   @unique
-  /// Fully-resolved public URL (local /uploads/... or Supabase Storage URL)
+  /// Fully-resolved public URL (served from /uploads/... local static mount)
   publicUrl    String   @default("")
   filename     String
   originalName String   @default("")
