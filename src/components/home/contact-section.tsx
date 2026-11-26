@@ -5,7 +5,13 @@ import { ContactForm } from "@/components/shared/contact-form";
 import { SITE } from "@/data/site";
 
 /** Home page contact section: form + embedded Google Map. */
-export function ContactSection() {
+export function ContactSection({
+  email = SITE.email,
+  mapEmbed = SITE.mapEmbed,
+}: {
+  email?: string;
+  mapEmbed?: string;
+}) {
   const reduced = useReducedMotion();
   return (
     <section
@@ -25,9 +31,9 @@ export function ContactSection() {
             Let us know how we can help you.
           </h2>
           <p className="text-danphe-text">
-            You can send an email to {SITE.email}{" "}
-            <a href={`mailto:${SITE.email}`} className="font-medium text-danphe-accent hover:underline">
-              {SITE.email}
+            You can send an email to {email}{" "}
+            <a href={`mailto:${email}`} className="font-medium text-danphe-accent hover:underline">
+              {email}
             </a>
           </p>
         </motion.div>
@@ -49,7 +55,7 @@ export function ContactSection() {
           >
             <div className="h-full min-h-[400px] overflow-hidden rounded-3xl border border-danphe-border/30 shadow-premium-lg">
               <iframe
-                src={SITE.mapEmbed}
+                src={mapEmbed}
                 width="100%"
                 height="100%"
                 allowFullScreen

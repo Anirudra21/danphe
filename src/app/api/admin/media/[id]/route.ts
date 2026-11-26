@@ -5,6 +5,7 @@ import { remove } from "@/lib/storage";
 import { findMediaUsages } from "@/lib/media-usage";
 import { writeAudit } from "@/lib/audit";
 import { requirePermission, handleApiError, assertSameOrigin } from "@/lib/api-helpers";
+import { clientIp } from "@/lib/rate-limit";
 
 /**
  * PATCH  /api/admin/media/[id]  { filename?, altText? }
@@ -50,6 +51,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       entity: "MediaAsset",
       entityId: id,
       before: { filename: before.filename, altText: before.altText },
+      ip: clientIp(request),
       after: { filename: asset.filename, altText: asset.altText },
     });
 
@@ -102,6 +104,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       entity: "MediaAsset",
       entityId: id,
       before: { path: asset.path, filename: asset.filename, usages },
+      ip: clientIp(request),
     });
 
     return NextResponse.json({ ok: true });

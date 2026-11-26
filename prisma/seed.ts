@@ -21,7 +21,7 @@ import path from "node:path";
 
 import { MODULES } from "../src/data/modules";
 import { ADDITIONAL_MODULES, PLATFORM_PLANS } from "../src/data/additional-modules";
-import { CLIENTS } from "../src/data/clients";
+import { CLIENTS, MARQUEE_CLIENTS } from "../src/data/clients";
 import { TESTIMONIALS, FAQS } from "../src/data/testimonials";
 import { GLOBE_COUNTRIES } from "../src/data/countries";
 import { SITE } from "../src/data/site";
@@ -156,6 +156,9 @@ async function seedModules() {
 
 async function seedClients() {
   let order = 0;
+  // Only the curated marquee list shows on the homepage carousel. Match by
+  // logo path - the marquee entries use shortened hospital names.
+  const marqueeLogos = new Set(MARQUEE_CLIENTS.map((m) => m.logo));
   for (const c of CLIENTS) {
     // Stable pseudo-ids: clients have no natural unique key, so match by name.
     const existing = await db.client.findFirst({ where: { name: c.name } });
@@ -165,7 +168,7 @@ async function seedClients() {
       initials: initialsFor(c.name),
       order: order++,
       featured: false,
-      showInMarquee: true,
+      showInMarquee: c.logo ? marqueeLogos.has(c.logo) : false,
     };
     if (existing) {
       await db.client.update({ where: { id: existing.id }, data });
@@ -173,7 +176,7 @@ async function seedClients() {
       await db.client.create({ data });
     }
   }
-  console.log(`[seed] clients: ${CLIENTS.length}`);
+  console.log(`[seed] clients: ${CLIENTS.length} (${MARQUEE_CLIENTS.length} in marquee)`);
 }
 
 async function seedTestimonials() {
@@ -300,6 +303,7 @@ async function seedGlobe() {
       lng: g.lng,
       metric: g.metric,
       type: g.type,
+      isHighlighted: g.highlighted === true,
       order: order++,
     };
     if (existing) {
@@ -307,6 +311,14 @@ async function seedGlobe() {
     } else {
       await db.globeMarker.create({ data });
     }
+  }
+  // Exactly one highlighted marker survives the seed.
+  const firstHighlighted = await db.globeMarker.findFirst({ where: { isHighlighted: true }, orderBy: { order: "asc" } });
+  if (firstHighlighted) {
+    await db.globeMarker.updateMany({
+      where: { isHighlighted: true, NOT: { id: firstHighlighted.id } },
+      data: { isHighlighted: false },
+    });
   }
   console.log(`[seed] globe markers: ${GLOBE_COUNTRIES.length}`);
 }

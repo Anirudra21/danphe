@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { PageHero } from "@/components/shared/page-hero";
 import { ContactForm } from "@/components/shared/contact-form";
-import { SITE } from "@/data/site";
+import { getSettings } from "@/lib/content";
 
 export const metadata: Metadata = {
+  title: "Contact Us",
   description:
     "Contact Danphe Health and Imark Digital Pvt. Ltd. in Kathmandu, Nepal. Sales enquiries, hospital technical support and business partnerships.",
   alternates: { canonical: "/contact" },
@@ -28,16 +29,17 @@ const CONTACT_CARDS = [
   },
 ];
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await getSettings();
   return (
     <>
       <PageHero
         title="Contact Us"
         subtitle={
           <>
-            Imark Digital Pvt. Ltd. Dillibazar, Kathmandu, Nepal
+            {settings.address}
             <br />
-            Email: {SITE.email}
+            Email: {settings.email}
           </>
         }
       />
@@ -78,17 +80,17 @@ export default function ContactPage() {
           <div className="mb-12 flex flex-wrap justify-center gap-8 text-sm text-danphe-text-light">
             <div className="flex items-center gap-2">
               <Phone className="h-4 w-4 text-danphe-accent" aria-hidden />
-              <span>{SITE.phoneDisplay}</span>
+              <span>{settings.phoneDisplay}</span>
             </div>
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-danphe-accent" aria-hidden />
-              <a href={`mailto:${SITE.email}`} className="transition-colors hover:text-danphe-accent">
-                {SITE.email}
+              <a href={`mailto:${settings.email}`} className="transition-colors hover:text-danphe-accent">
+                {settings.email}
               </a>
             </div>
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-danphe-accent" aria-hidden />
-              <span>Imark Digital Pvt. Ltd. Dillibazar, Kathmandu, Nepal</span>
+              <span>{settings.address}</span>
             </div>
           </div>
 
@@ -97,7 +99,7 @@ export default function ContactPage() {
             <ContactForm requiredMarks />
             <div className="h-full min-h-[400px] overflow-hidden rounded-3xl border border-danphe-border/30 shadow-premium-lg">
               <iframe
-                src={SITE.mapEmbed}
+                src={settings.mapEmbed}
                 width="100%"
                 height="100%"
                 allowFullScreen

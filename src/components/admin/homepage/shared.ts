@@ -72,6 +72,7 @@ export interface AboutContent {
 }
 
 export interface CtaContent {
+  badge: string;
   heading: string;
   text: string;
   primaryCta: CtaLink;
@@ -125,6 +126,7 @@ export function coerceCta(content: Record<string, unknown>): CtaContent {
     return { label: str(obj.label), href: str(obj.href) };
   };
   return {
+    badge: str(content.badge),
     heading: str(content.heading),
     text: str(content.text),
     primaryCta: link(content.primaryCta),

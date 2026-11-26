@@ -26,6 +26,7 @@ import {
   getHomeSections,
   getAboutContent,
   getCtaContent,
+  getSettings,
 } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -58,7 +59,7 @@ const DEFAULT_ORDER = [
 export default async function HomePage() {
   // All content comes from the database (editable in the admin); every getter
   // falls back to the static defaults when the database is unreachable.
-  const [hero, marqueeClients, modules, testimonials, countries, sections, about, cta, faqQuestions] =
+  const [hero, marqueeClients, modules, testimonials, countries, sections, about, cta, faqQuestions, settings] =
     await Promise.all([
       getHeroContent(),
       getMarqueeClients(),
@@ -69,16 +70,19 @@ export default async function HomePage() {
       getAboutContent(),
       getCtaContent(),
       getFaqs(),
+      getSettings(),
     ]);
 
   // Section visibility + order from the admin (fallback: all, default order).
-  const sectionMap = new Map(sections.map((s) => [s.key, s]));
+  // Hidden sections (visible=false, toggled in the admin) are filtered out.
   const ordered =
     sections.length > 0
-      ? [...sections].sort((a, b) => a.order - b.order).map((s) => s.key)
+      ? sections
+          .filter((s) => s.visible)
+          .sort((a, b) => a.order - b.order)
+          .map((s) => s.key)
       : [...DEFAULT_ORDER];
-  // Include DB sections not present in the default list (future-proof) and
-  // drop unknown keys.
+  // Drop unknown keys.
   const keys = ordered.filter((k) => DEFAULT_ORDER.includes(k as (typeof DEFAULT_ORDER)[number]));
 
   const renderSection = (key: string) => {
@@ -129,7 +133,7 @@ export default async function HomePage() {
           </section>
         );
       case "contact":
-        return <ContactSection />;
+        return <ContactSection email={settings.email} mapEmbed={settings.mapEmbed} />;
       case "cta":
         return <CTABand badge={cta.badge} heading={cta.heading} text={cta.text} />;
       default:

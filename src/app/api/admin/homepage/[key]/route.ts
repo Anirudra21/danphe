@@ -15,12 +15,14 @@ import { revalidateContent } from "@/lib/content";
 /**
  * PUT /api/admin/homepage/[key] — save one section (content:write).
  *
- * Body: { content: object, visible: boolean, order: int >= 0 }
+ * Body: { content: object, visible?: boolean, order?: int >= 0 }
  * The content payload is validated per section key:
  *   hero   — badge/heading/subtitle, two CTAs, 1-6 stats {icon enum, value, suffix, label}
  *   about  — { points: 1-10 strings <= 200 }
- *   cta    — heading/text + primary/secondary CTAs
+ *   cta    — badge/heading/text + primary/secondary CTAs
  *   other  — any plain object (visibility and order only)
+ * `visible` and `order` are optional: omitting one keeps the stored value, so a
+ * visibility toggle can never silently regress the section's order.
  */
 
 const ctaLink = z.object({
@@ -55,6 +57,7 @@ const aboutSchema = z.object({
 });
 
 const ctaSchema = z.object({
+  badge: z.string().trim().max(120).optional().default(""),
   heading: z.string().trim().min(1, "Heading is required").max(200),
   text: z.string().trim().min(1, "Text is required").max(300),
   primaryCta: ctaLink,
@@ -72,8 +75,9 @@ function contentSchemaFor(key: string): z.ZodTypeAny {
 
 const bodySchema = z.object({
   content: z.unknown(),
-  visible: z.boolean(),
-  order: z.number().int().min(0),
+  visible: z.boolean().optional(),
+  order: z.number().int().min(0).optional(),
+  // Saving requires either content or one of the flags.
 });
 
 export async function PUT(request: Request, { params }: { params: Promise<{ key: string }> }) {
@@ -107,8 +111,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ key:
       where: { key },
       data: {
         content: JSON.stringify(result.data),
-        visible: body.visible,
-        order: body.order,
+        ...(body.visible !== undefined ? { visible: body.visible } : {}),
+        ...(body.order !== undefined ? { order: body.order } : {}),
       },
     });
 

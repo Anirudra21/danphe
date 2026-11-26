@@ -11,7 +11,6 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const [devUrl, setDevUrl] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -23,8 +22,6 @@ export default function ForgotPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
-      const data = (await res.json().catch(() => ({}))) as { devResetUrl?: string };
-      if (data.devResetUrl) setDevUrl(data.devResetUrl);
       setSent(true);
     } catch {
       toast({ title: "Request failed", description: "Please try again.", variant: "destructive" });
@@ -52,17 +49,6 @@ export default function ForgotPasswordPage() {
                 If an account exists for <span className="font-medium text-slate-700">{email}</span>,
                 a reset link is on its way. The link expires in one hour.
               </p>
-              {devUrl ? (
-                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-800">
-                  <p className="font-semibold">Email delivery is not configured.</p>
-                  <p className="mt-1">
-                    Continue the flow locally:{" "}
-                    <Link href={devUrl} className="break-all font-medium underline">
-                      open the reset link
-                    </Link>
-                  </p>
-                </div>
-              ) : null}
               <Link
                 href="/admin/login"
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-danphe-accent hover:underline"

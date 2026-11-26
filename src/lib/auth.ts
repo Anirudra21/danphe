@@ -2,7 +2,20 @@ import type { NextAuthOptions } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { writeAudit } from "@/lib/audit";
 import { isRole, type Role } from "@/lib/rbac";
+
+type AuthorizeReq = { headers?: Record<string, unknown> };
+
+/** Best-effort client IP for login attempts / audit entries. */
+function reqIp(req: AuthorizeReq | undefined): string {
+  const fwd = req?.headers?.["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd) return fwd.split(",")[0]!.trim();
+  if (Array.isArray(fwd) && fwd[0]) return String(fwd[0]);
+  const real = req?.headers?.["x-real-ip"];
+  if (typeof real === "string" && real) return real;
+  return "";
+}
 
 /** Failed logins before a temporary lockout, and the lockout window. */
 const MAX_FAILED_LOGINS = 5;
@@ -35,7 +48,7 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(raw) {
+      async authorize(raw, req) {
         const email = String(raw?.email ?? "")
           .toLowerCase()
           .trim();
@@ -51,11 +64,21 @@ export const authOptions: NextAuthOptions = {
           throw new Error("LOCKED_OUT");
         }
 
+        const ip = reqIp(req);
         const user = await db.user.findUnique({ where: { email } });
         const valid = user && (await bcrypt.compare(password, user.passwordHash));
 
         await db.loginAttempt.create({
-          data: { email, ip: "", success: Boolean(valid) },
+          data: { email, ip, success: Boolean(valid) },
+        });
+        // Every sign-in attempt lands in the (immutable) audit trail.
+        await writeAudit({
+          actorId: user?.id ?? null,
+          actorEmail: email,
+          action: valid ? "LOGIN" : "LOGIN_FAILED",
+          entity: "User",
+          entityId: user?.id ?? null,
+          ip,
         });
 
         if (!user || !valid) return null;
@@ -95,23 +118,6 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
-
-/** Login throttling shared by the login API (attempts are recorded per ip+email). */
-export async function recordLoginAttempt(
-  email: string,
-  ip: string,
-  success: boolean
-): Promise<void> {
-  await db.loginAttempt.create({ data: { email: email.toLowerCase(), ip, success } });
-}
-
-export async function isLoginLocked(email: string): Promise<boolean> {
-  const since = new Date(Date.now() - LOGIN_WINDOW_MINUTES * 60 * 1000);
-  const failures = await db.loginAttempt.count({
-    where: { email: email.toLowerCase(), success: false, createdAt: { gte: since } },
-  });
-  return failures >= MAX_FAILED_LOGINS;
-}
 
 declare module "next-auth" {
   interface Session {

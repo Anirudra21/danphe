@@ -100,12 +100,31 @@ export default async function AdminOverviewPage() {
   const session = await getServerSession(authOptions);
   const role = (session?.user?.role ?? undefined) as Role | undefined;
   const canSeeContent = can(role, "content:read");
+  // Leads and the audit trail stay restricted to their own permissions even on
+  // the shared overview page (EDITOR sees content only, SALES sees leads only).
+  const canSeeLeads = can(role, "leads:read");
+  const canSeeAudit = can(role, "audit:read");
 
   const now = new Date();
   const currentStart = new Date(now.getTime() - 30 * DAY_MS);
   const prevStart = new Date(now.getTime() - 60 * DAY_MS);
 
-  // Lead KPIs + chart source rows + breakdown + activity feed, in parallel.
+  // Lead KPIs + chart source rows + breakdown (leads:read only) + activity
+  // feed (audit:read only), in parallel.
+  const leadCounts = canSeeLeads
+    ? await Promise.all([
+        db.demoRequest.count({ where: { status: "NEW", createdAt: { gte: currentStart } } }),
+        db.demoRequest.count({ where: { status: "NEW", createdAt: { gte: prevStart, lt: currentStart } } }),
+        db.contactMessage.count({ where: { status: "NEW", createdAt: { gte: currentStart } } }),
+        db.contactMessage.count({ where: { status: "NEW", createdAt: { gte: prevStart, lt: currentStart } } }),
+        db.newsletterSubscriber.count({ where: { createdAt: { gte: currentStart } } }),
+        db.newsletterSubscriber.count({ where: { createdAt: { gte: prevStart, lt: currentStart } } }),
+        db.demoRequest.findMany({ where: { createdAt: { gte: currentStart } }, select: { createdAt: true } }),
+        db.contactMessage.findMany({ where: { createdAt: { gte: currentStart } }, select: { createdAt: true } }),
+        db.newsletterSubscriber.findMany({ where: { createdAt: { gte: currentStart } }, select: { createdAt: true } }),
+        db.demoRequest.findMany({ select: { country: true, hospitalType: true } }),
+      ])
+    : [0, 0, 0, 0, 0, 0, [], [], [], []];
   const [
     newDemos,
     prevNewDemos,
@@ -117,20 +136,14 @@ export default async function AdminOverviewPage() {
     contactDates,
     subscriberDates,
     demoBreakdownRows,
-    auditEntries,
-  ] = await Promise.all([
-    db.demoRequest.count({ where: { status: "NEW", createdAt: { gte: currentStart } } }),
-    db.demoRequest.count({ where: { status: "NEW", createdAt: { gte: prevStart, lt: currentStart } } }),
-    db.contactMessage.count({ where: { status: "NEW", createdAt: { gte: currentStart } } }),
-    db.contactMessage.count({ where: { status: "NEW", createdAt: { gte: prevStart, lt: currentStart } } }),
-    db.newsletterSubscriber.count({ where: { createdAt: { gte: currentStart } } }),
-    db.newsletterSubscriber.count({ where: { createdAt: { gte: prevStart, lt: currentStart } } }),
-    db.demoRequest.findMany({ where: { createdAt: { gte: currentStart } }, select: { createdAt: true } }),
-    db.contactMessage.findMany({ where: { createdAt: { gte: currentStart } }, select: { createdAt: true } }),
-    db.newsletterSubscriber.findMany({ where: { createdAt: { gte: currentStart } }, select: { createdAt: true } }),
-    db.demoRequest.findMany({ select: { country: true, hospitalType: true } }),
-    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
-  ]);
+  ] = leadCounts as [
+    number, number, number, number, number, number,
+    { createdAt: Date }[], { createdAt: Date }[], { createdAt: Date }[],
+    { country: string; hospitalType: string }[],
+  ];
+  const auditEntries = canSeeAudit
+    ? await db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 10 })
+    : [];
 
   // Content KPIs are only computed for roles with content:read.
   const [clientStats, moduleStats] = canSeeContent
@@ -207,27 +220,31 @@ export default async function AdminOverviewPage() {
 
       {/* KPI row: 1 col mobile, 2 sm, 3 md, 5 xl */}
       <section aria-label="Key metrics (last 30 days)" className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard
-          icon={CalendarCheck}
-          label="New Demo Requests"
-          value={newDemos}
-          delta={deltaOf(newDemos, prevNewDemos)}
-          hint="vs prev. 30 days"
-        />
-        <KpiCard
-          icon={Mail}
-          label="Unread Contact Messages"
-          value={newContacts}
-          delta={deltaOf(newContacts, prevNewContacts)}
-          hint="vs prev. 30 days"
-        />
-        <KpiCard
-          icon={UsersRound}
-          label="Newsletter Subscribers"
-          value={newSubscribers}
-          delta={deltaOf(newSubscribers, prevNewSubscribers)}
-          hint="vs prev. 30 days"
-        />
+        {canSeeLeads ? (
+          <>
+            <KpiCard
+              icon={CalendarCheck}
+              label="New Demo Requests"
+              value={newDemos}
+              delta={deltaOf(newDemos, prevNewDemos)}
+              hint="vs prev. 30 days"
+            />
+            <KpiCard
+              icon={Mail}
+              label="Unread Contact Messages"
+              value={newContacts}
+              delta={deltaOf(newContacts, prevNewContacts)}
+              hint="vs prev. 30 days"
+            />
+            <KpiCard
+              icon={UsersRound}
+              label="Newsletter Subscribers"
+              value={newSubscribers}
+              delta={deltaOf(newSubscribers, prevNewSubscribers)}
+              hint="vs prev. 30 days"
+            />
+          </>
+        ) : null}
         {canSeeContent && clientStats && moduleStats ? (
           <>
             <KpiCard
@@ -248,12 +265,16 @@ export default async function AdminOverviewPage() {
         ) : null}
       </section>
 
-      <LeadsChart data={leadsData} />
-
-      <BreakdownCharts countryData={countryData} hospitalData={hospitalData} />
+      {canSeeLeads ? (
+        <>
+          <LeadsChart data={leadsData} />
+          <BreakdownCharts countryData={countryData} hospitalData={hospitalData} />
+        </>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Recent activity */}
+        {/* Recent activity (audit:read only) */}
+        {canSeeAudit ? (
         <Card className="lg:col-span-2" aria-label="Recent activity">
           <CardHeader>
             <CardTitle className="font-heading text-base">Recent activity</CardTitle>
@@ -289,6 +310,7 @@ export default async function AdminOverviewPage() {
             )}
           </CardContent>
         </Card>
+        ) : null}
 
         {/* Quick actions */}
         <Card aria-label="Quick actions">

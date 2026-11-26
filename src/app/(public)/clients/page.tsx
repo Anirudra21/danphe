@@ -4,6 +4,7 @@ import { ClientsGrid } from "@/components/pages/clients-grid";
 import { getClients } from "@/lib/content";
 
 export const metadata: Metadata = {
+  title: "Our Clients — Trusted by 53+ Hospitals",
   description:
     "Danphe Health is trusted by 53+ hospitals and healthcare institutions across Nepal and beyond, including Manipal, Tilganga, APF Hospital, Charak and many more.",
   alternates: { canonical: "/clients" },

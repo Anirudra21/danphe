@@ -31,8 +31,10 @@ export default async function LeadsPage() {
   }
 
   const [users, demoTotal, contactTotal, subscriberTotal] = await Promise.all([
+    // Assignee options: only roles that work leads. A SALES user must not see
+    // every admin's email address (EDITORS never appear in this list).
     db.user.findMany({
-      where: { active: true },
+      where: { active: true, role: { in: ["SALES", "SUPER_ADMIN"] } },
       select: { id: true, name: true, email: true },
       orderBy: [{ name: "asc" }],
     }),

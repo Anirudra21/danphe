@@ -2,7 +2,7 @@ import { unstable_cache, revalidateTag, revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { MODULES, type Module as ModuleShape } from "@/data/modules";
 import { ADDITIONAL_MODULES, PLATFORM_PLANS, type AdditionalModule, type PlatformPlan } from "@/data/additional-modules";
-import { CLIENTS, type Client as ClientShape } from "@/data/clients";
+import { CLIENTS, MARQUEE_CLIENTS, type Client as ClientShape } from "@/data/clients";
 import { TESTIMONIALS, FAQS, type Testimonial as TestimonialShape, type FAQ } from "@/data/testimonials";
 import { GLOBE_COUNTRIES, type GlobeCountry } from "@/data/countries";
 import { SITE, type SocialLink } from "@/data/site";
@@ -153,12 +153,12 @@ export const getMarqueeClients = unstable_cache(
         where: { showInMarquee: true },
         orderBy: { order: "asc" },
       });
-      if (rows.length === 0) return CLIENTS;
+      if (rows.length === 0) return MARQUEE_CLIENTS;
       return rows.map((c) => ({
         name: c.name,
         ...(c.logoPath ? { logo: c.logoPath } : {}),
       }));
-    }, CLIENTS),
+    }, MARQUEE_CLIENTS),
   ["public-marquee-clients"],
   { tags: ["clients"] }
 );
@@ -214,14 +214,16 @@ export async function getModuleFaqs(slug: string): Promise<FAQ[]> {
 export const getGlobeCountries = unstable_cache(
   async (): Promise<GlobeCountry[]> =>
     safeRead(async () => {
+      // An empty table is a deliberate state (admin deleted all markers) and
+      // must NOT resurrect the hardcoded list - only a DB failure falls back.
       const rows = await db.globeMarker.findMany({ orderBy: { order: "asc" } });
-      if (rows.length === 0) return GLOBE_COUNTRIES;
       return rows.map((g) => ({
         name: g.name,
         lat: g.lat,
         lng: g.lng,
         metric: g.metric,
         type: (g.type === "Partner" ? "Partner" : "Hospital") as GlobeCountry["type"],
+        ...(g.isHighlighted ? { highlighted: true } : {}),
       }));
     }, GLOBE_COUNTRIES),
   ["public-globe"],

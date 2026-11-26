@@ -6,6 +6,8 @@ export interface MarkerRow {
   lng: number;
   metric: string;
   type: "Hospital" | "Partner";
+  /** Default/focus country on the public globe (max one row). */
+  isHighlighted: boolean;
   order: number;
 }
 
@@ -19,6 +21,7 @@ export function serializeMarker(m: {
   lng: number;
   metric: string;
   type: string;
+  isHighlighted?: boolean;
   order: number;
 }): MarkerRow {
   return {
@@ -28,6 +31,7 @@ export function serializeMarker(m: {
     lng: m.lng,
     metric: m.metric,
     type: m.type === "Partner" ? "Partner" : "Hospital",
+    isHighlighted: m.isHighlighted === true,
     order: m.order,
   };
 }

@@ -87,7 +87,19 @@ export async function GET(request: Request) {
   }
 }
 
-const FOLDERS = ["uploads", "clients", "modules", "brand", "downloads", "misc"] as const;
+// Whitelisted upload folders. The images/* entries match the static library
+// tabs so uploaded and static assets group together in the media library.
+const FOLDERS = [
+  "uploads",
+  "clients",
+  "modules",
+  "brand",
+  "downloads",
+  "misc",
+  "images/clients",
+  "images/modules",
+  "images/modules/icons",
+] as const;
 
 export async function POST(request: Request) {
   try {

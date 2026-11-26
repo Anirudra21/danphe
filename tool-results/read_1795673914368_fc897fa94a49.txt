@@ -1,0 +1,940 @@
+     1→"use client";
+     2→
+     3→import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+     4→import {
+     5→  ArrowDown,
+     6→  ArrowUp,
+     7→  ArrowUpDown,
+     8→  ChevronLeft,
+     9→  ChevronRight,
+    10→  Download,
+    11→  FileSpreadsheet,
+    12→  RotateCcw,
+    13→  Search,
+    14→  SlidersHorizontal,
+    15→  Trash2,
+    16→  X,
+    17→} from "lucide-react";
+    18→import { Button } from "@/components/ui/button";
+    19→import { Checkbox } from "@/components/ui/checkbox";
+    20→import {
+    21→  Collapsible,
+    22→  CollapsibleContent,
+    23→  CollapsibleTrigger,
+    24→} from "@/components/ui/collapsible";
+    25→import { Input } from "@/components/ui/input";
+    26→import {
+    27→  Select,
+    28→  SelectContent,
+    29→  SelectItem,
+    30→  SelectTrigger,
+    31→  SelectValue,
+    32→} from "@/components/ui/select";
+    33→import { Skeleton } from "@/components/ui/skeleton";
+    34→import {
+    35→  Table,
+    36→  TableBody,
+    37→  TableCell,
+    38→  TableHead,
+    39→  TableHeader,
+    40→  TableRow,
+    41→} from "@/components/ui/table";
+    42→import { useToast } from "@/hooks/use-toast";
+    43→import { adminFetch, qs } from "@/lib/client-api";
+    44→import { COUNTRIES, HOSPITAL_TYPES, INSTITUTION_SIZES } from "@/data/form-options";
+    45→import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+    46→import { EmptyState } from "@/components/admin/empty-state";
+    47→import { LeadDetailSheet } from "@/components/admin/leads/lead-detail-sheet";
+    48→import { StatusBadge } from "@/components/admin/leads/status-badge";
+    49→import {
+    50→  LEAD_STATUSES,
+    51→  LEAD_TYPE_META,
+    52→  STATUS_LABELS,
+    53→  formatLeadDate,
+    54→  leadDisplayName,
+    55→  type AssigneeOption,
+    56→  type LeadRow,
+    57→  type LeadType,
+    58→  type LeadsListResponse,
+    59→} from "@/components/admin/leads/shared";
+    60→
+    61→const PAGE_SIZES = [10, 25, 50] as const;
+    62→
+    63→interface ColumnDef {
+    64→  key: string;
+    65→  label: string;
+    66→  /** API sort field (whitelist: createdAt, updatedAt, organization, email, status, name). */
+    67→  sortable?: string;
+    68→  className?: string;
+    69→}
+    70→
+    71→function columnsFor(type: LeadType): ColumnDef[] {
+    72→  if (type === "demo") {
+    73→    return [
+    74→      { key: "organization", label: "Organization", sortable: "organization" },
+    75→      { key: "email", label: "Email", sortable: "email" },
+    76→      { key: "phone", label: "Phone" },
+    77→      { key: "country", label: "Country" },
+    78→      { key: "hospitalType", label: "Hospital Type" },
+    79→      { key: "institutionSize", label: "Institution Size" },
+    80→      { key: "status", label: "Status", sortable: "status" },
+    81→      { key: "assignee", label: "Assignee" },
+    82→      { key: "createdAt", label: "Created", sortable: "createdAt" },
+    83→    ];
+    84→  }
+    85→  if (type === "contact") {
+    86→    return [
+    87→      { key: "name", label: "Name", sortable: "name" },
+    88→      { key: "email", label: "Email", sortable: "email" },
+    89→      { key: "phone", label: "Phone" },
+    90→      { key: "message", label: "Message", className: "max-w-[240px]" },
+    91→      { key: "status", label: "Status", sortable: "status" },
+    92→      { key: "assignee", label: "Assignee" },
+    93→      { key: "createdAt", label: "Created", sortable: "createdAt" },
+    94→    ];
+    95→  }
+    96→  return [
+    97→    { key: "email", label: "Email", sortable: "email" },
+    98→    { key: "status", label: "Status", sortable: "status" },
+    99→    { key: "source", label: "Source" },
+   100→    { key: "createdAt", label: "Created", sortable: "createdAt" },
+   101→  ];
+   102→}
+   103→
+   104→function minWidthFor(type: LeadType): string {
+   105→  if (type === "demo") return "min-w-[1000px]";
+   106→  if (type === "contact") return "min-w-[900px]";
+   107→  return "min-w-[620px]";
+   108→}
+   109→
+   110→/** Sortable column header: real <button> inside th, with aria-sort. */
+   111→function SortHeader({
+   112→  label,
+   113→  field,
+   114→  sort,
+   115→  order,
+   116→  onSort,
+   117→  className,
+   118→}: {
+   119→  label: string;
+   120→  field: string;
+   121→  sort: string;
+   122→  order: "asc" | "desc";
+   123→  onSort: (field: string) => void;
+   124→  className?: string;
+   125→}) {
+   126→  const active = sort === field;
+   127→  const state = active ? (order === "asc" ? "ascending" : "descending") : "none";
+   128→  return (
+   129→    <TableHead scope="col" aria-sort={state} className={className}>
+   130→      <button
+   131→        type="button"
+   132→        onClick={() => onSort(field)}
+   133→        className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-xs text-left uppercase tracking-wide transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+   134→        aria-label={`Sort by ${label}${active ? (order === "asc" ? ", ascending" : ", descending") : ""}`}
+   135→      >
+   136→        {label}
+   137→        {active ? (
+   138→          order === "asc" ? (
+   139→            <ArrowUp className="size-3.5 shrink-0" aria-hidden />
+   140→          ) : (
+   141→            <ArrowDown className="size-3.5 shrink-0" aria-hidden />
+   142→          )
+   143→        ) : (
+   144→          <ArrowUpDown className="size-3.5 shrink-0 opacity-40" aria-hidden />
+   145→        )}
+   146→      </button>
+   147→    </TableHead>
+   148→  );
+   149→}
+   150→
+   151→function SkeletonRows({ cols, rows = 6 }: { cols: number; rows?: number }) {
+   152→  return (
+   153→    <>
+   154→      {Array.from({ length: rows }).map((_, i) => (
+   155→        <TableRow key={`skeleton-${i}`} aria-hidden>
+   156→          {Array.from({ length: cols }).map((__, j) => (
+   157→            <TableCell key={j} className="px-4 py-3.5">
+   158→              <Skeleton className="h-4 w-full max-w-[150px]" />
+   159→            </TableCell>
+   160→          ))}
+   161→        </TableRow>
+   162→      ))}
+   163→    </>
+   164→  );
+   165→}
+   166→
+   167→export function LeadsTable({
+   168→  type,
+   169→  users,
+   170→  onTotal,
+   171→}: {
+   172→  type: LeadType;
+   173→  users: AssigneeOption[];
+   174→  onTotal: (type: LeadType, total: number) => void;
+   175→}) {
+   176→  const { toast } = useToast();
+   177→  const meta = LEAD_TYPE_META[type];
+   178→  const columns = useMemo(() => columnsFor(type), [type]);
+   179→
+   180→  // ---- list state (server-driven) ----
+   181→  const [rows, setRows] = useState<LeadRow[]>([]);
+   182→  const [total, setTotal] = useState(0);
+   183→  const [page, setPage] = useState(1);
+   184→  const [pageSize, setPageSize] = useState<number>(10);
+   185→  const [loading, setLoading] = useState(true);
+   186→
+   187→  // ---- search (debounced 400ms) ----
+   188→  const [searchInput, setSearchInput] = useState("");
+   189→  const [search, setSearch] = useState("");
+   190→  useEffect(() => {
+   191→    const t = setTimeout(() => setSearch(searchInput.trim()), 400);
+   192→    return () => clearTimeout(t);
+   193→  }, [searchInput]);
+   194→
+   195→  // ---- filters ----
+   196→  const [status, setStatus] = useState("all");
+   197→  const [country, setCountry] = useState("all");
+   198→  const [hospitalType, setHospitalType] = useState("all");
+   199→  const [institutionSize, setInstitutionSize] = useState("all");
+   200→  const [assignee, setAssignee] = useState("all");
+   201→  const [from, setFrom] = useState("");
+   202→  const [to, setTo] = useState("");
+   203→
+   204→  // ---- sorting ----
+   205→  const [sort, setSort] = useState("createdAt");
+   206→  const [order, setOrder] = useState<"asc" | "desc">("desc");
+   207→
+   208→  // ---- selection / bulk ----
+   209→  const [selected, setSelected] = useState<Set<string>>(new Set());
+   210→  const [bulkStatus, setBulkStatus] = useState("");
+   211→  const [bulkAssignee, setBulkAssignee] = useState("");
+   212→  const [deleteOpen, setDeleteOpen] = useState(false);
+   213→  const [bulkBusy, setBulkBusy] = useState(false);
+   214→
+   215→  // ---- detail drawer ----
+   216→  const [detail, setDetail] = useState<LeadRow | null>(null);
+   217→
+   218→  const visibleIds = useMemo(() => rows.map((r) => r.id), [rows]);
+   219→  const allSelected = rows.length > 0 && visibleIds.every((id) => selected.has(id));
+   220→  const someSelected = !allSelected && visibleIds.some((id) => selected.has(id));
+   221→
+   222→  const hasFilters =
+   223→    search !== "" ||
+   224→    status !== "all" ||
+   225→    (type === "demo" && (country !== "all" || hospitalType !== "all" || institutionSize !== "all")) ||
+   226→    (type !== "newsletter" && assignee !== "all") ||
+   227→    from !== "" ||
+   228→    to !== "";
+   229→
+   230→  // Reset to the first page (and drop the selection) whenever filters change.
+   231→  const filterKey = [
+   232→    search,
+   233→    status,
+   234→    country,
+   235→    hospitalType,
+   236→    institutionSize,
+   237→    assignee,
+   238→    from,
+   239→    to,
+   240→    sort,
+   241→    order,
+   242→    pageSize,
+   243→  ].join("|");
+   244→  useEffect(() => {
+   245→    setPage(1);
+   246→    setSelected(new Set());
+   247→  }, [filterKey]);
+   248→
+   249→  // Drop stale selected ids when the visible rows change (page/filter/delete).
+   250→  useEffect(() => {
+   251→    setSelected((prev) => {
+   252→      const next = new Set([...prev].filter((id) => visibleIds.includes(id)));
+   253→      return next.size === prev.size ? prev : next;
+   254→    });
+   255→  }, [visibleIds]);
+   256→
+   257→  // ---- data fetching ----
+   258→  const seq = useRef(0);
+   259→  const fetchLeads = useCallback(async () => {
+   260→    const requestId = ++seq.current;
+   261→    setLoading(true);
+   262→    try {
+   263→      const query = qs({
+   264→        type,
+   265→        page,
+   266→        pageSize,
+   267→        search,
+   268→        status: status !== "all" ? status : undefined,
+   269→        country: type === "demo" && country !== "all" ? country : undefined,
+   270→        hospitalType: type === "demo" && hospitalType !== "all" ? hospitalType : undefined,
+   271→        institutionSize: type === "demo" && institutionSize !== "all" ? institutionSize : undefined,
+   272→        assignee: type !== "newsletter" && assignee !== "all" ? assignee : undefined,
+   273→        from: from || undefined,
+   274→        to: to || undefined,
+   275→        sort,
+   276→        order,
+   277→      });
+   278→      const data = await adminFetch<LeadsListResponse>(`/api/admin/leads${query}`);
+   279→      if (requestId !== seq.current) return; // stale response
+   280→      // If the last page emptied out (deletions, filters), step back one page.
+   281→      if (data.leads.length === 0 && page > 1) {
+   282→        setPage((p) => Math.max(1, p - 1));
+   283→        return;
+   284→      }
+   285→      setRows(data.leads);
+   286→      setTotal(data.total);
+   287→      onTotal(type, data.total);
+   288→    } catch (err) {
+   289→      if (requestId !== seq.current) return;
+   290→      toast({
+   291→        variant: "destructive",
+   292→        title: "Could not load leads",
+   293→        description: err instanceof Error ? err.message : undefined,
+   294→      });
+   295→    } finally {
+   296→      if (requestId === seq.current) setLoading(false);
+   297→    }
+   298→  }, [
+   299→    type,
+   300→    page,
+   301→    pageSize,
+   302→    search,
+   303→    status,
+   304→    country,
+   305→    hospitalType,
+   306→    institutionSize,
+   307→    assignee,
+   308→    from,
+   309→    to,
+   310→    sort,
+   311→    order,
+   312→    onTotal,
+   313→    toast,
+   314→  ]);
+   315→
+   316→  useEffect(() => {
+   317→    void fetchLeads();
+   318→  }, [fetchLeads]);
+   319→
+   320→  // ---- interactions ----
+   321→  function toggleSort(field: string) {
+   322→    if (sort === field) {
+   323→      setOrder((o) => (o === "asc" ? "desc" : "asc"));
+   324→    } else {
+   325→      setSort(field);
+   326→      setOrder("asc");
+   327→    }
+   328→  }
+   329→
+   330→  function toggleRow(id: string) {
+   331→    setSelected((prev) => {
+   332→      const next = new Set(prev);
+   333→      if (next.has(id)) next.delete(id);
+   334→      else next.add(id);
+   335→      return next;
+   336→    });
+   337→  }
+   338→
+   339→  function clearFilters() {
+   340→    setSearchInput("");
+   341→    setStatus("all");
+   342→    setCountry("all");
+   343→    setHospitalType("all");
+   344→    setInstitutionSize("all");
+   345→    setAssignee("all");
+   346→    setFrom("");
+   347→    setTo("");
+   348→  }
+   349→
+   350→  function notifyError(title: string, err: unknown) {
+   351→    toast({
+   352→      variant: "destructive",
+   353→      title,
+   354→      description: err instanceof Error ? err.message : "Please try again.",
+   355→    });
+   356→  }
+   357→
+   358→  // Bulk: optimistic status change, revert + destructive toast on failure.
+   359→  async function applyBulkStatus() {
+   360→    if (!bulkStatus || selected.size === 0) return;
+   361→    const ids = [...selected];
+   362→    const prevRows = rows;
+   363→    const nextStatus = bulkStatus;
+   364→    setRows((rs) => rs.map((r) => (ids.includes(r.id) ? { ...r, status: nextStatus as LeadRow["status"] } : r)));
+   365→    setBulkBusy(true);
+   366→    try {
+   367→      const res = await adminFetch<{ ok: boolean; affected: number }>("/api/admin/leads", {
+   368→        method: "PATCH",
+   369→        body: JSON.stringify({ type, ids, status: nextStatus }),
+   370→      });
+   371→      toast({
+   372→        title: "Status updated",
+   373→        description: `${res.affected} ${res.affected === 1 ? "lead" : "leads"} set to ${STATUS_LABELS[nextStatus as LeadRow["status"]]}.`,
+   374→      });
+   375→      setBulkStatus("");
+   376→    } catch (err) {
+   377→      setRows(prevRows);
+   378→      notifyError("Bulk status update failed", err);
+   379→    } finally {
+   380→      setBulkBusy(false);
+   381→    }
+   382→  }
+   383→
+   384→  // Bulk: optimistic assignee change (null = unassign).
+   385→  async function applyBulkAssign() {
+   386→    if (!bulkAssignee || selected.size === 0) return;
+   387→    const ids = [...selected];
+   388→    const prevRows = rows;
+   389→    const assigneeId = bulkAssignee === "unassigned" ? null : bulkAssignee;
+   390→    const assigneeName = assigneeId ? users.find((u) => u.id === assigneeId)?.name ?? null : null;
+   391→    setRows((rs) =>
+   392→      rs.map((r) =>
+   393→        ids.includes(r.id)
+   394→          ? { ...r, assigneeId: assigneeId ?? null, assignee: assigneeId ? { id: assigneeId, name: assigneeName ?? "" } : null }
+   395→          : r
+   396→      )
+   397→    );
+   398→    setBulkBusy(true);
+   399→    try {
+   400→      const res = await adminFetch<{ ok: boolean; affected: number }>("/api/admin/leads", {
+   401→        method: "PATCH",
+   402→        body: JSON.stringify({ type, ids, assigneeId }),
+   403→      });
+   404→      toast({
+   405→        title: assigneeId ? "Leads assigned" : "Leads unassigned",
+   406→        description: `${res.affected} ${res.affected === 1 ? "lead" : "leads"} updated.`,
+   407→      });
+   408→      setBulkAssignee("");
+   409→    } catch (err) {
+   410→      setRows(prevRows);
+   411→      notifyError("Bulk assignment failed", err);
+   412→    } finally {
+   413→      setBulkBusy(false);
+   414→    }
+   415→  }
+   416→
+   417→  // Bulk delete: optimistic removal, server sync, revert on failure.
+   418→  async function applyBulkDelete() {
+   419→    if (selected.size === 0) return;
+   420→    const ids = [...selected];
+   421→    const prevRows = rows;
+   422→    const prevTotal = total;
+   423→    setRows((rs) => rs.filter((r) => !ids.includes(r.id)));
+   424→    setTotal((t) => Math.max(0, t - ids.length));
+   425→    setBulkBusy(true);
+   426→    try {
+   427→      const res = await adminFetch<{ ok: boolean; affected: number }>("/api/admin/leads", {
+   428→        method: "PATCH",
+   429→        body: JSON.stringify({ type, ids, action: "delete" }),
+   430→      });
+   431→      toast({
+   432→        title: "Leads deleted",
+   433→        description: `${res.affected} ${res.affected === 1 ? "lead" : "leads"} and their notes were removed.`,
+   434→      });
+   435→      setSelected(new Set());
+   436→      setDeleteOpen(false);
+   437→      await fetchLeads(); // re-sync pagination and totals with the server
+   438→    } catch (err) {
+   439→      setRows(prevRows);
+   440→      setTotal(prevTotal);
+   441→      setDeleteOpen(false);
+   442→      notifyError("Bulk delete failed", err);
+   443→    } finally {
+   444→      setBulkBusy(false);
+   445→    }
+   446→  }
+   447→
+   448→  // Drawer callbacks — keep the table row in sync optimistically.
+   449→  function handleRowUpdated(updated: LeadRow) {
+   450→    setRows((rs) => rs.map((r) => (r.id === updated.id ? { ...r, ...updated } : r)));
+   451→    setDetail((d) => (d && d.id === updated.id ? { ...d, ...updated } : d));
+   452→  }
+   453→
+   454→  function handleRowDeleted(id: string) {
+   455→    setRows((rs) => rs.filter((r) => r.id !== id));
+   456→    setTotal((t) => Math.max(0, t - 1));
+   457→    setSelected((prev) => {
+   458→      const next = new Set(prev);
+   459→      next.delete(id);
+   460→      return next;
+   461→    });
+   462→    setDetail(null);
+   463→    void fetchLeads();
+   464→  }
+   465→
+   466→  function renderCell(row: LeadRow, key: string) {
+   467→    switch (key) {
+   468→      case "organization":
+   469→        return (
+   470→          <div className="min-w-0">
+   471→            <button
+   472→              type="button"
+   473→              onClick={() => setDetail(row)}
+   474→              className="cursor-pointer truncate text-left font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+   475→            >
+   476→              {row.organization || leadDisplayName(row)}
+   477→            </button>
+   478→            <p className="mt-0.5 truncate text-xs text-muted-foreground">{leadDisplayName(row)}</p>
+   479→          </div>
+   480→        );
+   481→      case "name":
+   482→        return (
+   483→          <button
+   484→            type="button"
+   485→            onClick={() => setDetail(row)}
+   486→            className="cursor-pointer text-left font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+   487→          >
+   488→            {leadDisplayName(row)}
+   489→          </button>
+   490→        );
+   491→      case "email":
+   492→        return (
+   493→          <span className="block max-w-[220px] truncate" title={row.email}>
+   494→            {row.email}
+   495→          </span>
+   496→        );
+   497→      case "phone":
+   498→        return <span className="whitespace-nowrap text-muted-foreground">{row.phone || "—"}</span>;
+   499→      case "country":
+   500→        return <span className="whitespace-nowrap">{row.country || "—"}</span>;
+   501→      case "hospitalType":
+   502→        return <span className="whitespace-nowrap text-muted-foreground">{row.hospitalType || "—"}</span>;
+   503→      case "institutionSize":
+   504→        return <span className="whitespace-nowrap text-muted-foreground">{row.institutionSize || "—"}</span>;
+   505→      case "message": {
+   506→        const text = row.message ?? "";
+   507→        const truncated = text.length > 60 ? `${text.slice(0, 60)}…` : text;
+   508→        return (
+   509→          <span className="block max-w-[240px] truncate text-muted-foreground" title={text || undefined}>
+   510→            {truncated || "—"}
+   511→          </span>
+   512→        );
+   513→      }
+   514→      case "status":
+   515→        return <StatusBadge status={row.status} />;
+   516→      case "assignee":
+   517→        return row.assignee ? (
+   518→          <span className="whitespace-nowrap">{row.assignee.name}</span>
+   519→        ) : (
+   520→          <span className="text-muted-foreground italic">Unassigned</span>
+   521→        );
+   522→      case "source":
+   523→        return <span className="text-muted-foreground capitalize">{row.source || "—"}</span>;
+   524→      case "createdAt":
+   525→        return (
+   526→          <span className="whitespace-nowrap text-muted-foreground" title={row.createdAt}>
+   527→            {formatLeadDate(row.createdAt)}
+   528→          </span>
+   529→        );
+   530→      default:
+   531→        return null;
+   532→    }
+   533→  }
+   534→
+   535→  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+   536→  const showSkeleton = loading && rows.length === 0;
+   537→  const showEmpty = !loading && rows.length === 0;
+   538→
+   539→  const exportQuery = qs({
+   540→    type,
+   541→    search,
+   542→    status: status !== "all" ? status : undefined,
+   543→    country: type === "demo" && country !== "all" ? country : undefined,
+   544→    hospitalType: type === "demo" && hospitalType !== "all" ? hospitalType : undefined,
+   545→    institutionSize: type === "demo" && institutionSize !== "all" ? institutionSize : undefined,
+   546→    assignee: type !== "newsletter" && assignee !== "all" ? assignee : undefined,
+   547→    from: from || undefined,
+   548→    to: to || undefined,
+   549→    sort,
+   550→    order,
+   551→  });
+   552→
+   553→  const filterControlClass = "w-full sm:w-[160px]";
+   554→
+   555→  return (
+   556→    <div className="min-w-0">
+   557→      <section
+   558→        aria-label={`${meta.plural} table`}
+   559→        className="overflow-hidden rounded-xl border border-border bg-card"
+   560→      >
+   561→        {/* Toolbar: search + export */}
+   562→        <div className="flex flex-col gap-2 border-b border-border p-4 sm:flex-row sm:items-center">
+   563→          <div className="relative flex-1">
+   564→            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+   565→            <Input
+   566→              type="search"
+   567→              value={searchInput}
+   568→              onChange={(e) => setSearchInput(e.target.value)}
+   569→              placeholder={`Search ${meta.plural.toLowerCase()} by name, email${type === "demo" ? ", organization" : ""}…`}
+   570→              aria-label={`Search ${meta.plural}`}
+   571→              className="pl-9"
+   572→            />
+   573→          </div>
+   574→          <div className="flex shrink-0 items-center gap-2">
+   575→            <Button asChild variant="outline" size="sm">
+   576→              <a href={`/api/admin/leads/export${exportQuery}${exportQuery ? "&" : "?"}format=csv`} download>
+   577→                <Download className="size-4" aria-hidden />
+   578→                CSV
+   579→              </a>
+   580→            </Button>
+   581→            <Button asChild variant="outline" size="sm">
+   582→              <a href={`/api/admin/leads/export${exportQuery}${exportQuery ? "&" : "?"}format=xlsx`} download>
+   583→                <FileSpreadsheet className="size-4" aria-hidden />
+   584→                XLSX
+   585→              </a>
+   586→            </Button>
+   587→          </div>
+   588→        </div>
+   589→
+   590→        {/* Filters (collapsible) */}
+   591→        <Collapsible defaultOpen className="border-b border-border">
+   592→          <div className="flex items-center justify-between gap-2 px-4 py-2">
+   593→            <CollapsibleTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-xs text-xs font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+   594→              <SlidersHorizontal className="size-3.5" aria-hidden />
+   595→              Filters
+   596→              {hasFilters ? (
+   597→                <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">on</span>
+   598→              ) : null}
+   599→            </CollapsibleTrigger>
+   600→            {hasFilters ? (
+   601→              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-xs text-muted-foreground">
+   602→                <RotateCcw className="size-3.5" aria-hidden />
+   603→                Clear
+   604→              </Button>
+   605→            ) : null}
+   606→          </div>
+   607→          <CollapsibleContent>
+   608→            <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+   609→              <Select value={status} onValueChange={setStatus}>
+   610→                <SelectTrigger size="sm" className={filterControlClass} aria-label="Filter by status">
+   611→                  <SelectValue placeholder="Status" />
+   612→                </SelectTrigger>
+   613→                <SelectContent>
+   614→                  <SelectItem value="all">All statuses</SelectItem>
+   615→                  {LEAD_STATUSES.map((s) => (
+   616→                    <SelectItem key={s} value={s}>
+   617→                      {STATUS_LABELS[s]}
+   618→                    </SelectItem>
+   619→                  ))}
+   620→                </SelectContent>
+   621→              </Select>
+   622→
+   623→              {type === "demo" ? (
+   624→                <>
+   625→                  <Select value={country} onValueChange={setCountry}>
+   626→                    <SelectTrigger size="sm" className={filterControlClass} aria-label="Filter by country">
+   627→                      <SelectValue placeholder="Country" />
+   628→                    </SelectTrigger>
+   629→                    <SelectContent>
+   630→                      <SelectItem value="all">All countries</SelectItem>
+   631→                      {COUNTRIES.map((c) => (
+   632→                        <SelectItem key={c} value={c}>
+   633→                          {c}
+   634→                        </SelectItem>
+   635→                      ))}
+   636→                    </SelectContent>
+   637→                  </Select>
+   638→                  <Select value={hospitalType} onValueChange={setHospitalType}>
+   639→                    <SelectTrigger size="sm" className={filterControlClass} aria-label="Filter by hospital type">
+   640→                      <SelectValue placeholder="Hospital type" />
+   641→                    </SelectTrigger>
+   642→                    <SelectContent>
+   643→                      <SelectItem value="all">All hospital types</SelectItem>
+   644→                      {HOSPITAL_TYPES.map((h) => (
+   645→                        <SelectItem key={h} value={h}>
+   646→                          {h}
+   647→                        </SelectItem>
+   648→                      ))}
+   649→                    </SelectContent>
+   650→                  </Select>
+   651→                  <Select value={institutionSize} onValueChange={setInstitutionSize}>
+   652→                    <SelectTrigger size="sm" className={filterControlClass} aria-label="Filter by institution size">
+   653→                      <SelectValue placeholder="Institution size" />
+   654→                    </SelectTrigger>
+   655→                    <SelectContent>
+   656→                      <SelectItem value="all">All sizes</SelectItem>
+   657→                      {INSTITUTION_SIZES.map((s) => (
+   658→                        <SelectItem key={s} value={s}>
+   659→                          {s}
+   660→                        </SelectItem>
+   661→                      ))}
+   662→                    </SelectContent>
+   663→                  </Select>
+   664→                </>
+   665→              ) : null}
+   666→
+   667→              {type !== "newsletter" ? (
+   668→                <Select value={assignee} onValueChange={setAssignee}>
+   669→                  <SelectTrigger size="sm" className={filterControlClass} aria-label="Filter by assignee">
+   670→                    <SelectValue placeholder="Assignee" />
+   671→                  </SelectTrigger>
+   672→                  <SelectContent>
+   673→                    <SelectItem value="all">All assignees</SelectItem>
+   674→                    <SelectItem value="unassigned">Unassigned</SelectItem>
+   675→                    {users.map((u) => (
+   676→                      <SelectItem key={u.id} value={u.id}>
+   677→                        {u.name}
+   678→                      </SelectItem>
+   679→                    ))}
+   680→                  </SelectContent>
+   681→                </Select>
+   682→              ) : null}
+   683→
+   684→              <div className="flex items-center gap-2">
+   685→                <Input
+   686→                  type="date"
+   687→                  value={from}
+   688→                  onChange={(e) => setFrom(e.target.value)}
+   689→                  aria-label="Created from date"
+   690→                  className={`${filterControlClass} h-8`}
+   691→                />
+   692→                <span className="text-xs text-muted-foreground" aria-hidden>
+   693→                  to
+   694→                </span>
+   695→                <Input
+   696→                  type="date"
+   697→                  value={to}
+   698→                  onChange={(e) => setTo(e.target.value)}
+   699→                  aria-label="Created to date"
+   700→                  className={`${filterControlClass} h-8`}
+   701→                />
+   702→              </div>
+   703→            </div>
+   704→          </CollapsibleContent>
+   705→        </Collapsible>
+   706→
+   707→        {/* Bulk action bar */}
+   708→        {selected.size > 0 ? (
+   709→          <div
+   710→            className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 p-2"
+   711→            role="toolbar"
+   712→            aria-label="Bulk lead actions"
+   713→          >
+   714→            <span className="px-1 text-sm font-semibold text-foreground">
+   715→              {selected.size} selected
+   716→            </span>
+   717→            <span className="flex-1" aria-hidden />
+   718→            <Select value={bulkStatus || undefined} onValueChange={setBulkStatus}>
+   719→              <SelectTrigger size="sm" className="w-[150px]" aria-label="Set status for selected leads">
+   720→                <SelectValue placeholder="Set status…" />
+   721→              </SelectTrigger>
+   722→              <SelectContent>
+   723→                {LEAD_STATUSES.map((s) => (
+   724→                  <SelectItem key={s} value={s}>
+   725→                    {STATUS_LABELS[s]}
+   726→                  </SelectItem>
+   727→                ))}
+   728→              </SelectContent>
+   729→            </Select>
+   730→            <Button size="sm" variant="secondary" disabled={!bulkStatus || bulkBusy} onClick={() => void applyBulkStatus()}>
+   731→              Apply
+   732→            </Button>
+   733→            {meta.hasAssignee ? (
+   734→              <>
+   735→                <Select value={bulkAssignee || undefined} onValueChange={setBulkAssignee}>
+   736→                  <SelectTrigger size="sm" className="w-[150px]" aria-label="Assign selected leads">
+   737→                    <SelectValue placeholder="Assign…" />
+   738→                  </SelectTrigger>
+   739→                  <SelectContent>
+   740→                    <SelectItem value="unassigned">Unassign</SelectItem>
+   741→                    {users.map((u) => (
+   742→                      <SelectItem key={u.id} value={u.id}>
+   743→                        {u.name}
+   744→                      </SelectItem>
+   745→                    ))}
+   746→                  </SelectContent>
+   747→                </Select>
+   748→                <Button size="sm" variant="secondary" disabled={!bulkAssignee || bulkBusy} onClick={() => void applyBulkAssign()}>
+   749→                  Assign
+   750→                </Button>
+   751→              </>
+   752→            ) : null}
+   753→            <Button
+   754→              size="sm"
+   755→              variant="destructive"
+   756→              disabled={bulkBusy}
+   757→              onClick={() => setDeleteOpen(true)}
+   758→            >
+   759→              <Trash2 className="size-4" aria-hidden />
+   760→              Delete
+   761→            </Button>
+   762→            <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => setSelected(new Set())}>
+   763→              <X className="size-4" aria-hidden />
+   764→              Clear
+   765→            </Button>
+   766→          </div>
+   767→        ) : null}
+   768→
+   769→        {/* Table */}
+   770→        {showEmpty ? (
+   771→          <div className="p-4">
+   772→            <EmptyState
+   773→              icon={<Search className="h-7 w-7" aria-hidden />}
+   774→              title="No leads match the filters"
+   775→              description={
+   776→                hasFilters
+   777→                  ? "Try adjusting the search or clearing some filters."
+   778→                  : `${meta.plural} submitted through the website will appear here.`
+   779→              }
+   780→              action={
+   781→                hasFilters ? (
+   782→                  <Button variant="outline" size="sm" onClick={clearFilters}>
+   783→                    <RotateCcw className="size-4" aria-hidden />
+   784→                    Clear filters
+   785→                  </Button>
+   786→                ) : undefined
+   787→              }
+   788→            />
+   789→          </div>
+   790→        ) : (
+   791→          <div className="overflow-x-auto">
+   792→            <Table className={minWidthFor(type)} aria-busy={loading}>
+   793→              <TableHeader>
+   794→                <TableRow>
+   795→                  <TableHead scope="col" className="w-10">
+   796→                    <Checkbox
+   797→                      checked={allSelected ? true : someSelected ? "indeterminate" : false}
+   798→                      onCheckedChange={() => {
+   799→                        if (allSelected) {
+   800→                          setSelected((prev) => {
+   801→                            const next = new Set(prev);
+   802→                            visibleIds.forEach((id) => next.delete(id));
+   803→                            return next;
+   804→                          });
+   805→                        } else {
+   806→                          setSelected((prev) => {
+   807→                            const next = new Set(prev);
+   808→                            visibleIds.forEach((id) => next.add(id));
+   809→                            return next;
+   810→                          });
+   811→                        }
+   812→                      }}
+   813→                      aria-label="Select all leads on this page"
+   814→                    />
+   815→                  </TableHead>
+   816→                  {columns.map((col) =>
+   817→                    col.sortable ? (
+   818→                      <SortHeader
+   819→                        key={col.key}
+   820→                        label={col.label}
+   821→                        field={col.sortable}
+   822→                        sort={sort}
+   823→                        order={order}
+   824→                        onSort={toggleSort}
+   825→                        className={col.className}
+   826→                      />
+   827→                    ) : (
+   828→                      <TableHead key={col.key} scope="col" className={col.className}>
+   829→                        {col.label}
+   830→                      </TableHead>
+   831→                    )
+   832→                  )}
+   833→                </TableRow>
+   834→              </TableHeader>
+   835→              <TableBody>
+   836→                {showSkeleton ? (
+   837→                  <SkeletonRows cols={columns.length + 1} />
+   838→                ) : (
+   839→                  rows.map((row) => (
+   840→                    <TableRow
+   841→                      key={row.id}
+   842→                      onClick={() => setDetail(row)}
+   843→                      className="cursor-pointer"
+   844→                      data-state={selected.has(row.id) ? "selected" : undefined}
+   845→                    >
+   846→                      <TableCell
+   847→                        className="w-10"
+   848→                        onClick={(e) => e.stopPropagation()}
+   849→                      >
+   850→                        <Checkbox
+   851→                          checked={selected.has(row.id)}
+   852→                          onCheckedChange={() => toggleRow(row.id)}
+   853→                          aria-label={`Select ${row.email}`}
+   854→                        />
+   855→                      </TableCell>
+   856→                      {columns.map((col) => (
+   857→                        <TableCell key={col.key} className={col.className}>
+   858→                          {renderCell(row, col.key)}
+   859→                        </TableCell>
+   860→                      ))}
+   861→                    </TableRow>
+   862→                  ))
+   863→                )}
+   864→              </TableBody>
+   865→            </Table>
+   866→          </div>
+   867→        )}
+   868→
+   869→        {/* Pagination */}
+   870→        <div className="flex flex-col gap-3 border-t border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+   871→          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+   872→            <span className="whitespace-nowrap">
+   873→              {total} {total === 1 ? meta.label.toLowerCase() : meta.plural.toLowerCase()}
+   874→            </span>
+   875→            <Select
+   876→              value={String(pageSize)}
+   877→              onValueChange={(v) => setPageSize(Number(v))}
+   878→            >
+   879→              <SelectTrigger size="sm" className="w-[76px]" aria-label="Rows per page">
+   880→                <SelectValue />
+   881→              </SelectTrigger>
+   882→              <SelectContent>
+   883→                {PAGE_SIZES.map((s) => (
+   884→                  <SelectItem key={s} value={String(s)}>
+   885→                    {s}
+   886→                  </SelectItem>
+   887→                ))}
+   888→              </SelectContent>
+   889→            </Select>
+   890→            <span className="hidden sm:inline">per page</span>
+   891→          </div>
+   892→          <div className="flex items-center justify-end gap-2">
+   893→            <Button
+   894→              variant="outline"
+   895→              size="sm"
+   896→              disabled={page <= 1 || loading}
+   897→              onClick={() => setPage((p) => Math.max(1, p - 1))}
+   898→            >
+   899→              <ChevronLeft className="size-4" aria-hidden />
+   900→              <span className="hidden sm:inline">Previous</span>
+   901→            </Button>
+   902→            <span className="min-w-[90px] text-center text-sm text-muted-foreground" aria-live="polite">
+   903→              Page {page} of {totalPages}
+   904→            </span>
+   905→            <Button
+   906→              variant="outline"
+   907→              size="sm"
+   908→              disabled={page >= totalPages || loading}
+   909→              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+   910→            >
+   911→              <span className="hidden sm:inline">Next</span>
+   912→              <ChevronRight className="size-4" aria-hidden />
+   913→            </Button>
+   914→          </div>
+   915→        </div>
+   916→      </section>
+   917→
+   918→      {/* Detail drawer */}
+   919→      <LeadDetailSheet
+   920→        lead={detail}
+   921→        users={users}
+   922→        onUpdated={handleRowUpdated}
+   923→        onDeleted={handleRowDeleted}
+   924→        onClose={() => setDetail(null)}
+   925→      />
+   926→
+   927→      {/* Bulk delete confirmation */}
+   928→      <ConfirmDialog
+   929→        open={deleteOpen}
+   930→        onOpenChange={setDeleteOpen}
+   931→        title={`Delete ${selected.size} ${selected.size === 1 ? "lead" : "leads"}?`}
+   932→        description="This permanently removes the selected leads and all of their internal notes. This action cannot be undone."
+   933→        confirmLabel="Delete"
+   934→        loading={bulkBusy}
+   935→        onConfirm={applyBulkDelete}
+   936→      />
+   937→    </div>
+   938→  );
+   939→}
+   940→

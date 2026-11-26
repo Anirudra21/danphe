@@ -15,7 +15,9 @@ import { serializeMarker } from "@/components/admin/globe/shared";
 
 /**
  * PUT    /api/admin/globe/[id] — partial update (content:write)
- *        { name?, lat?, lng?, metric?, type? } (same field rules as create)
+ *        { name?, lat?, lng?, metric?, type?, isHighlighted? }
+ *        Setting isHighlighted=true clears the flag on every other marker
+ *        (one default/focus country on the public globe).
  * DELETE /api/admin/globe/[id] — remove (content:write)
  */
 
@@ -30,6 +32,7 @@ const updateSchema = z
       .optional(),
     metric: z.string().trim().max(50, "Metric is limited to 50 characters").optional(),
     type: z.enum(["Hospital", "Partner"]).optional(),
+    isHighlighted: z.boolean().optional(),
   })
   .refine(
     (v) =>
@@ -37,7 +40,8 @@ const updateSchema = z
       v.lat !== undefined ||
       v.lng !== undefined ||
       v.metric !== undefined ||
-      v.type !== undefined,
+      v.type !== undefined ||
+      v.isHighlighted !== undefined,
     { message: "Provide at least one field to update" }
   );
 
@@ -51,6 +55,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const before = await db.globeMarker.findUnique({ where: { id } });
     if (!before) throw new ApiError(404, "Globe marker not found", "NOT_FOUND");
 
+    if (body.isHighlighted === true) {
+      // Exactly one default/focus country: clear the flag on all other rows.
+      await db.globeMarker.updateMany({
+        where: { isHighlighted: true, NOT: { id } },
+        data: { isHighlighted: false },
+      });
+    }
     const updated = await db.globeMarker.update({ where: { id }, data: body });
 
     await writeAudit({

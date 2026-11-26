@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { motion, AnimatePresence } from "framer-motion";
-import { MapPin, Globe as GlobeIcon, Building2, X } from "lucide-react";
+import { Building2, X } from "lucide-react";
 import { GLOBE_COUNTRIES, type GlobeCountry } from "@/data/countries";
 
 interface HoverInfo {
@@ -21,6 +21,11 @@ function latLngToVector3(lat: number, lng: number, radius = 1.005): THREE.Vector
     radius * Math.cos(phi),
     radius * Math.sin(phi) * Math.sin(theta)
   );
+}
+
+/** Tilt that brings a marker's latitude toward the vertical center of view. */
+function tiltForLatitude(lat: number): number {
+  return THREE.MathUtils.clamp(THREE.MathUtils.degToRad(lat) * 0.4, -0.8, 0.8);
 }
 
 const ATMO_VERTEX = `
@@ -52,6 +57,8 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
   const [webglOk, setWebglOk] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [sizeReady, setSizeReady] = useState(false);
+  // Container width tracked via ResizeObserver (refs cannot be read in render).
+  const [containerWidth, setContainerWidth] = useState(460);
 
   // Wait until the container has a non-zero layout size before initializing three.js
   useEffect(() => {
@@ -67,6 +74,17 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
         setSizeReady(true);
       }
     });
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, []);
+
+  // Keep the tooltip clamp width in sync with the real container size.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const update = () => setContainerWidth(container.clientWidth || 460);
+    update();
+    const ro = new ResizeObserver(update);
     ro.observe(container);
     return () => ro.disconnect();
   }, []);
@@ -100,6 +118,10 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
     if (width < 1 || height < 1) return;
 
     const isMobile = width < 640;
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
     camera.position.set(0, 0.2, 2.6);
@@ -111,7 +133,9 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
     renderer.setClearColor(0, 0);
     container.appendChild(renderer.domElement);
     renderer.domElement.style.display = "block";
-    renderer.domElement.style.touchAction = "none";
+    // "pan-y" keeps vertical page scrolling available on touch devices while
+    // horizontal swipes rotate the globe (no scroll trap).
+    renderer.domElement.style.touchAction = "pan-y";
 
     // Lights
     scene.add(new THREE.AmbientLight(0xffffff, 1.2));
@@ -124,8 +148,16 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
 
     // Earth
     const earthGroup = new THREE.Group();
-    earthGroup.rotation.x = 0.25;
-    earthGroup.rotation.y = -0.5;
+    // Face the default/highlighted country on first paint (admin-configurable).
+    const highlightedCountry = COUNTRIES.find((c) => c.highlighted);
+    if (highlightedCountry) {
+      const p = latLngToVector3(highlightedCountry.lat, highlightedCountry.lng, 1);
+      earthGroup.rotation.y = -Math.atan2(p.x, p.z);
+      earthGroup.rotation.x = tiltForLatitude(highlightedCountry.lat);
+    } else {
+      earthGroup.rotation.x = 0.25;
+      earthGroup.rotation.y = -0.5;
+    }
     scene.add(earthGroup);
 
     const earthGeo = new THREE.SphereGeometry(1, 64, 48);
@@ -153,13 +185,17 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
     const glowTextures: THREE.Texture[] = [];
 
     COUNTRIES.forEach((country) => {
-      const highlighted = country.name === "Nepal";
+      const highlighted = country.highlighted === true;
       const pos = latLngToVector3(country.lat, country.lng);
       const group = new THREE.Group();
 
       const pinHeight = highlighted ? 0.06 : 0.04;
       const headRadius = highlighted ? 0.018 : 0.012;
-      const color = highlighted ? 0x07c2b8 : 0x0d9488;
+      // Hospitals render teal, partners amber, the default country bright teal.
+      const color = highlighted ? 0x07c2b8 : country.type === "Partner" ? 0xf59e0b : 0x0d9488;
+      const glowCore = highlighted ? "rgba(7,194,184,0.9)" : country.type === "Partner" ? "rgba(245,158,11,0.75)" : "rgba(13,148,136,0.7)";
+      const glowMid = highlighted ? "rgba(7,194,184,0.4)" : country.type === "Partner" ? "rgba(245,158,11,0.25)" : "rgba(13,148,136,0.2)";
+      const glowEnd = country.type === "Partner" ? "rgba(245,158,11,0)" : "rgba(13,148,136,0)";
 
       const pin = new THREE.Mesh(
         new THREE.CylinderGeometry(0.003, 0.005, pinHeight, 8),
@@ -182,9 +218,9 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       canvas.height = 64;
       const ctx = canvas.getContext("2d")!;
       const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      grad.addColorStop(0, highlighted ? "rgba(7,194,184,0.9)" : "rgba(13,148,136,0.7)");
-      grad.addColorStop(0.4, highlighted ? "rgba(7,194,184,0.4)" : "rgba(13,148,136,0.2)");
-      grad.addColorStop(1, "rgba(13,148,136,0)");
+      grad.addColorStop(0, glowCore);
+      grad.addColorStop(0.4, glowMid);
+      grad.addColorStop(1, glowEnd);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 64, 64);
       const glowTex = new THREE.CanvasTexture(canvas);
@@ -216,6 +252,7 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
     const pointer = { x: 0, y: 0 };
     let targetZ = 2.6;
     let isDragging = false;
+    let dragDistance = 0; // accumulated pointer travel — suppresses click after drag
     let idle = true;
     let activeTimeout: ReturnType<typeof setTimeout> | null = null;
     let zoomedCountry: GlobeCountry | null = null;
@@ -228,34 +265,51 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       }, 3000);
     };
 
-    // Texture load with fallbacks
+    // Texture load with fallbacks — deferred until the globe scrolls into view
     const loader = new THREE.TextureLoader();
-    let loaded = false;
+    let textureLoaded = false;
     const applyTexture = (tex: THREE.Texture) => {
-      if (loaded) return;
-      loaded = true;
+      if (textureLoaded) return;
+      textureLoaded = true;
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       earth.material = new THREE.MeshPhongMaterial({ map: tex, shininess: 18 });
       earthMat.dispose();
       setLoaded(true);
     };
-    loader.load("/images/globe/earth-day-hd.jpg", applyTexture, undefined, () => {
-      loader.load("/images/globe/earth-day.jpg", applyTexture, undefined, () => {
-        setLoaded(true);
+    const startTextureLoad = () => {
+      if (textureStarted) return;
+      textureStarted = true;
+      loader.load("/images/globe/earth-day-hd.jpg", applyTexture, undefined, () => {
+        loader.load("/images/globe/earth-day.jpg", applyTexture, undefined, () => {
+          setLoaded(true);
+        });
       });
-    });
+    };
+    let textureStarted = false;
 
-    // Raycasting
+    // Raycasting — only front-facing markers are pickable, so users cannot
+    // hover/click a marker through the globe on the hidden hemisphere.
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
+    const camWorldPos = new THREE.Vector3();
+    const markerWorldPos = new THREE.Vector3();
+    const tmpNormal = new THREE.Vector3();
+    const tmpToCam = new THREE.Vector3();
 
     const pick = (clientX: number, clientY: number): GlobeCountry | null => {
       const rect = renderer.domElement.getBoundingClientRect();
       ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
-      const hits = raycaster.intersectObjects(markerMeshes, false);
+      camera.getWorldPosition(camWorldPos);
+      const frontFacing = markerMeshes.filter((m) => {
+        m.getWorldPosition(markerWorldPos);
+        tmpNormal.copy(markerWorldPos).normalize(); // radial out from the globe center
+        tmpToCam.copy(camWorldPos).sub(markerWorldPos).normalize();
+        return tmpNormal.dot(tmpToCam) > -0.15; // small limb tolerance (as in the reference)
+      });
+      const hits = raycaster.intersectObjects(frontFacing, false);
       for (const hit of hits) {
         const c = countryByMesh.get(hit.object.id);
         if (c) return c;
@@ -265,6 +319,7 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
 
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
+      dragDistance = 0;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       renderer.domElement.style.cursor = "grabbing";
@@ -277,6 +332,7 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
         const dy = e.clientY - pointer.y;
         pointer.x = e.clientX;
         pointer.y = e.clientY;
+        dragDistance += Math.abs(dx) + Math.abs(dy);
         velocity.x = dx * 0.005;
         velocity.y = dy * 0.005;
         earthGroup.rotation.y += velocity.x;
@@ -306,11 +362,14 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
     };
 
     const onClick = (e: MouseEvent) => {
+      // A release after a real drag must not select a marker.
+      if (dragDistance > 8) return;
       const country = pick(e.clientX, e.clientY);
       if (country) {
         zoomedCountry = country;
         targetZ = 1.9;
         selectRef.current?.(country);
+        resetIdleTimer(); // re-arm auto-rotation after the popup closes
       }
     };
 
@@ -320,19 +379,12 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       resetIdleTimer();
     };
 
-    // Touch support via pointer events (handled above)
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
     renderer.domElement.addEventListener("pointerup", onPointerUp);
     renderer.domElement.addEventListener("pointercancel", onPointerUp);
     renderer.domElement.addEventListener("click", onClick);
     renderer.domElement.addEventListener("wheel", onWheel, { passive: false });
-    // Prevent page scroll while touching the globe
-    renderer.domElement.addEventListener(
-      "touchmove",
-      (e) => e.preventDefault(),
-      { passive: false }
-    );
 
     const onResize = () => {
       const w = container.clientWidth;
@@ -349,15 +401,17 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       zoomedCountry = null;
       targetZ = 2.6;
       selectRef.current?.(null);
+      resetIdleTimer(); // auto-rotation resumes after closing the popup
     };
     container.addEventListener("globe-zoom-out", onZoomOut);
 
-    // IntersectionObserver to only animate/render when visible
-    let running = true;
+    // IntersectionObserver: render only when visible, load the texture on
+    // first entry (saves ~1.4 MB below the fold).
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((en) => {
           inViewRef.current = en.isIntersecting;
+          if (en.isIntersecting) startTextureLoad();
         });
       },
       { threshold: 0.1 }
@@ -374,8 +428,9 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
 
-      // Auto-rotation when idle, not dragging, not zoomed into a country
-      if (idle && !isDragging && !zoomedCountry) {
+      // Auto-rotation when idle, not dragging, not zoomed into a country and
+      // the user has not requested reduced motion.
+      if (idle && !isDragging && !zoomedCountry && !reducedMotion) {
         earthGroup.rotation.y += 0.001;
       }
 
@@ -391,17 +446,20 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       camera.position.z += (targetZ - camera.position.z) * 0.06;
       camera.position.y += (0.2 - camera.position.y) * 0.04;
 
-      // Zoom toward selected country: rotate earth to bring it to front
+      // Zoom toward selected country: rotate the earth so the marker faces
+      // the camera (front azimuth 0) and tilt to center its latitude.
       if (zoomedCountry) {
         const target = latLngToVector3(zoomedCountry.lat, zoomedCountry.lng, 1);
-        const targetY = Math.atan2(target.x, target.z) + Math.PI / 2;
+        // A point with azimuth a = atan2(x, z) faces the camera when the
+        // group's y-rotation equals -a.
+        const targetY = -Math.atan2(target.x, target.z);
         let diff = targetY - earthGroup.rotation.y;
-        while (diff > Math.PI) diff -= 2 * Math.PI;
-        while (diff < -Math.PI) diff += 2 * Math.PI;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // shortest path
         if (Math.abs(diff) > 0.002) {
           earthGroup.rotation.y += diff * Math.min(0.08, dt * 4);
-          idle = false;
         }
+        const targetX = tiltForLatitude(zoomedCountry.lat);
+        earthGroup.rotation.x += (targetX - earthGroup.rotation.x) * 0.06;
       }
 
       renderer.render(scene, camera);
@@ -423,22 +481,29 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       renderer.domElement.removeEventListener("wheel", onWheel);
       earthGeo.dispose();
       earthMat.dispose();
+      // applyTexture may have replaced the material - dispose whichever is
+      // live, together with its map.
+      const liveEarthMat = earth.material as THREE.MeshPhongMaterial;
+      liveEarthMat.map?.dispose();
+      liveEarthMat.dispose();
       atmoGeo.dispose();
       atmoMat.dispose();
       glowTextures.forEach((t) => t.dispose());
       markersGroup.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.geometry.dispose();
-          const mat = obj.material as THREE.Material;
-          mat.dispose();
+        const o = obj as THREE.Mesh | THREE.Sprite;
+        if (o.material) {
+          const mat = o.material as THREE.Material | THREE.Material[];
+          if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+          else mat.dispose();
         }
+        if (obj instanceof THREE.Mesh) obj.geometry.dispose();
       });
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [sizeReady]);
+  }, [sizeReady, COUNTRIES]);
 
   const zoomOut = () => {
     containerRef.current?.dispatchEvent(new CustomEvent("globe-zoom-out"));
@@ -449,8 +514,8 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
       ref={containerRef}
       className="relative h-[300px] w-full max-w-[460px] sm:h-[360px] md:h-[420px] lg:h-[460px]"
       style={{ cursor: "grab" }}
-      role="img"
-      aria-label="Interactive 3D globe showing Danphe Health presence across countries"
+      role="region"
+      aria-label="Interactive 3D globe showing Danphe Health presence across countries. Drag to rotate."
     >
       {!webglOk && <Globe2DFallback countries={COUNTRIES} />}
 
@@ -471,7 +536,10 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
             exit={{ opacity: 0, scale: 0.9, y: 4 }}
             transition={{ duration: 0.15 }}
             className="pointer-events-none absolute z-20 rounded-xl border border-white/10 bg-slate-900/90 px-3.5 py-2.5 shadow-xl backdrop-blur-sm"
-            style={{ left: Math.min(Math.max(hover.x + 14, 8), 460 - 170), top: hover.y - 56 }}
+            style={{
+              left: Math.min(Math.max(hover.x + 14, 8), Math.max(containerWidth - 180, 8)),
+              top: Math.max(hover.y - 56, 8),
+            }}
           >
             <p className="text-xs font-semibold text-white">{hover.country.name}</p>
             <p className="mt-0.5 text-[11px] font-medium text-danphe-accent">{hover.country.metric}</p>
@@ -493,7 +561,7 @@ export function Globe3D({ countries }: { countries?: GlobeCountry[] }) {
               <div className="flex items-center gap-2">
                 <Building2 className="h-3.5 w-3.5 shrink-0 text-danphe-accent" aria-hidden />
                 <p className="truncate text-[11px] font-semibold text-danphe-accent">
-                  {selected.name === "Nepal" ? "Headquarters" : "Danphe HMIS Presence"}
+                  {selected.highlighted ? "Headquarters" : "Danphe HMIS Presence"}
                 </p>
               </div>
               <p className="mt-1 text-base font-bold text-white">{selected.name}</p>
@@ -528,7 +596,9 @@ function Globe2DFallback({ countries }: { countries: GlobeCountry[] }) {
             <span
               key={c.name}
               title={`${c.name} — ${c.metric}`}
-              className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-danphe-accent-light shadow-[0_0_8px_rgba(13,148,136,0.6)]"
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-danphe-accent shadow-[0_0_8px_rgba(13,148,136,0.6)] ${
+                c.highlighted ? "h-3.5 w-3.5" : "h-2.5 w-2.5"
+              }`}
               style={{ left: `${x}%`, top: `${y}%` }}
             />
           );

@@ -104,11 +104,7 @@ export function HomepageManager({ initialSections }: { initialSections: SectionR
     try {
       const data = await adminFetch<{ section: SectionRow }>(`/api/admin/homepage/${key}`, {
         method: "PUT",
-        body: JSON.stringify({
-          content: drafts[key],
-          visible: section.visible,
-          order: section.order,
-        }),
+        body: JSON.stringify({ content: drafts[key] }),
       });
       setSections((prev) => prev.map((s) => (s.key === key ? data.section : s)));
       setDrafts((prev) => ({ ...prev, [key]: data.section.content }));
@@ -134,7 +130,6 @@ export function HomepageManager({ initialSections }: { initialSections: SectionR
         body: JSON.stringify({
           content: section.content,
           visible: !section.visible,
-          order: section.order,
         }),
       });
       setSections((prev) => prev.map((s) => (s.key === key ? data.section : s)));
@@ -160,6 +155,9 @@ export function HomepageManager({ initialSections }: { initialSections: SectionR
         method: "PATCH",
         body: JSON.stringify({ keys: next.map((s) => s.key) }),
       });
+      // Re-number local order fields to match the persisted sequence so later
+      // saves/toggles never write stale positions.
+      setSections(next.map((s, i) => ({ ...s, order: i })));
     } catch (err) {
       setSections(before);
       toast({ title: "Reorder reverted", description: (err as Error).message, variant: "destructive" });
@@ -598,6 +596,16 @@ function CtaEditor({ value, onChange }: { value: CtaContent; onChange: (cta: Cta
 
   return (
     <div className="grid gap-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor="cta-badge">Badge</Label>
+        <Input
+          id="cta-badge"
+          value={value.badge}
+          maxLength={120}
+          placeholder="Book a Free Demo"
+          onChange={(e) => onChange({ ...value, badge: e.target.value })}
+        />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="cta-heading">Heading</Label>

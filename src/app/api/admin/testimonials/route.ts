@@ -22,7 +22,7 @@ const createSchema = z.object({
   quote: z.string().trim().min(5, "Quote must be at least 5 characters").max(1000),
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(150),
   organization: z.string().trim().max(150).optional().default(""),
-  logoPath: z.string().trim().min(1).max(500).optional().default(""),
+  logoPath: z.string().trim().max(500).nullable().optional().default(""),
 });
 
 export async function GET(request: Request) {
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
         quote: body.quote,
         name: body.name,
         organization: body.organization,
-        logoPath: body.logoPath,
+        logoPath: body.logoPath ?? "",
         order: (last?.order ?? -1) + 1,
         active: true,
       },

@@ -96,7 +96,7 @@ export function TestimonialsManager({ initialTestimonials }: { initialTestimonia
         quote,
         name,
         organization: form.organization.trim(),
-        logoPath: form.logo?.path ?? "",
+        logoPath: form.logo?.path ?? null,
       };
       if (editing) {
         const data = await adminFetch<{ testimonial: TestimonialRow }>(`/api/admin/testimonials/${editing.id}`, {

@@ -141,8 +141,14 @@ export async function upload(
   kind: UploadKind
 ): Promise<UploadResult> {
   validateUpload(buffer, mimeType, kind);
-  // Never trust the client folder: single safe segment.
-  const safeFolder = folder.replace(/[^a-z0-9-]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "uploads";
+  // Never trust the client folder: each segment sanitized, slashes preserved
+  // (whitelist is enforced by the API route; localAbs also strips traversal).
+  const safeFolder =
+    folder
+      .split("/")
+      .map((seg) => seg.replace(/[^a-z0-9-]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase())
+      .filter(Boolean)
+      .join("/") || "uploads";
 
   if (kind === "image") {
     const optimized = await optimizeImage(buffer);

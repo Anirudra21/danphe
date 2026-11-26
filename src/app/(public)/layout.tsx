@@ -32,11 +32,27 @@ export default async function PublicLayout({
         Skip to content
       </a>
       <div className="flex min-h-screen flex-col">
-        <Header />
+        <Header
+          settings={{
+            email: settings.email,
+            phone: settings.phone,
+            phoneDisplay: settings.phoneDisplay,
+            socials: settings.socials,
+          }}
+        />
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <Footer />
+        <Footer
+          settings={{
+            address: settings.address,
+            phoneDisplay: settings.phoneDisplay,
+            phone: settings.phone,
+            email: settings.email,
+            copyright: settings.copyright,
+            socials: settings.socials,
+          }}
+        />
       </div>
       <FloatingButtons />
     </>

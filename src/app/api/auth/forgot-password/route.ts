@@ -13,9 +13,9 @@ const schema = z.object({
 
 /**
  * Forgot-password request. Always responds 200 (no user enumeration).
- * When email delivery is not configured (local dev), the reset link is
- * returned in the response ONLY so the flow can be completed without SMTP -
- * this never happens once SMTP or Resend is configured.
+ * The reset link is NEVER returned in the response body - when email
+ * delivery is not configured (local dev), the link is logged to the server
+ * console so the flow can still be completed from the dev log.
  */
 export async function POST(request: Request) {
   let payload: unknown;
@@ -41,7 +41,6 @@ export async function POST(request: Request) {
 
   const email = parsed.data.email.toLowerCase();
   const origin = request.headers.get("origin") ?? new URL(request.url).origin;
-  let devResetUrl: string | undefined;
 
   try {
     const user = await db.user.findUnique({ where: { email } });
@@ -60,9 +59,10 @@ export async function POST(request: Request) {
         subject: "Reset your Danphe Health admin password",
         text: `Hello ${user.name},\n\nUse the link below to set a new password for the Danphe Health admin dashboard. The link expires in 1 hour.\n\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
       });
-      if (!emailConfigured() && result.ok) {
-        // Local development affordance (see docstring).
-        devResetUrl = resetUrl;
+      if (!emailConfigured()) {
+        // No transport configured: log the link server-side instead of ever
+        // exposing it to the (unauthenticated) requester.
+        console.info(`[forgot-password] reset link for ${email}: ${resetUrl}`);
       }
       await writeAudit({
         actorEmail: email,
@@ -76,5 +76,5 @@ export async function POST(request: Request) {
     console.error("[forgot-password] failed:", err);
   }
 
-  return NextResponse.json({ ok: true, ...(devResetUrl ? { devResetUrl } : {}) });
+  return NextResponse.json({ ok: true });
 }

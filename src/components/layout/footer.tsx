@@ -1,8 +1,18 @@
 import Link from "next/link";
 import { MapPin, Phone, Mail, Globe, ChevronRight, Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
-import { SITE } from "@/data/site";
+import { SITE, type SocialLink } from "@/data/site";
 
 const SOCIAL_ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin, youtube: Youtube } as const;
+
+/** Admin-editable contact settings passed from the public layout. */
+interface FooterSettings {
+  address?: string;
+  phoneDisplay?: string;
+  phone?: string;
+  email?: string;
+  copyright?: string;
+  socials?: SocialLink[];
+}
 
 const SITE_MENU_LINKS = [
   { label: "Company", href: "/company" },
@@ -52,7 +62,12 @@ function FooterLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-export function Footer() {
+export function Footer({ settings }: { settings?: FooterSettings }) {
+  const address = settings?.address ?? SITE.address;
+  const phoneDisplay = settings?.phoneDisplay ?? SITE.phoneDisplay;
+  const email = settings?.email ?? SITE.email;
+  const copyright = settings?.copyright ?? SITE.copyright;
+  const socials: readonly SocialLink[] = settings?.socials ?? SITE.socials;
   return (
     <footer className="mt-auto bg-danphe-dark text-white" aria-label="Site footer">
       <div className="mx-auto max-w-7xl px-4 py-16 md:py-20">
@@ -97,19 +112,19 @@ export function Footer() {
             <ul className="space-y-4">
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-danphe-accent-light" aria-hidden />
-                <span className="text-sm text-white/75">{SITE.address}</span>
+                <span className="text-sm text-white/75">{address}</span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 shrink-0 text-danphe-accent-light" aria-hidden />
-                <span className="text-sm text-white/75">{SITE.phoneDisplay}</span>
+                <span className="text-sm text-white/75">{phoneDisplay}</span>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 shrink-0 text-danphe-accent-light" aria-hidden />
                 <a
-                  href={`mailto:${SITE.email}`}
+                  href={`mailto:${email}`}
                   className="text-sm text-white/75 transition-colors hover:text-danphe-accent-light"
                 >
-                  {SITE.email}
+                  {email}
                 </a>
               </li>
               <li className="flex items-center gap-3">
@@ -123,16 +138,17 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="mt-12 border-t border-white/10 pt-8">
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
-            <p className="text-sm text-white/60">{SITE.copyright}</p>
+            <p className="text-sm text-white/60">{copyright}</p>
             <div className="flex items-center gap-3">
-              {SITE.socials.map((s) => {
+              {socials.map((s) => {
                 const Icon = SOCIAL_ICONS[s.icon];
+                // Dead links ("#") stay on-page instead of opening a blank tab.
+                const external = s.href && s.href !== "#";
                 return (
                   <a
                     key={s.label}
                     href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                     aria-label={s.label}
                     className="flex h-9 w-9 items-center justify-center rounded-full bg-white/5 transition-colors duration-300 hover:bg-danphe-accent"
                   >

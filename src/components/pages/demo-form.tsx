@@ -20,7 +20,7 @@ const demoSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Please enter a valid email address"),
-  phone: z.string().min(5, "A valid phone number is required"),
+  phone: z.string().min(5, "A valid phone number is required").max(30, "Phone number is too long"),
   country: z.string().min(1, "Please select a country"),
   address: z.string().min(3, "Address is required"),
   organization: z.string().min(2, "Organization name is required"),

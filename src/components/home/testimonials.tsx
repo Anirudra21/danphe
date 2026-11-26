@@ -159,7 +159,7 @@ export function Testimonials({ testimonials }: { testimonials?: Testimonial[] })
 
         {/* Dots */}
         <nav className="mt-10 flex justify-center gap-2.5" role="tablist" aria-label="Testimonial navigation">
-          {TESTIMONIALS.map((t, i) => (
+          {LIST.map((t, i) => (
             <motion.button
               key={t.name}
               role="tab"

@@ -151,6 +151,8 @@ model GlobeMarker {
   metric String  @default("")
   /// Hospital | Partner
   type   String  @default("Hospital")
+  /// Default/focus country shown highlighted on the public globe (max one row)
+  isHighlighted Boolean @default(false)
   order  Int     @default(0)
 }
 

@@ -13,6 +13,7 @@ import {
   GripVertical,
   Loader2,
   Plus,
+  Star,
   Trash2,
 } from "lucide-react";
 import { adminFetch } from "@/lib/client-api";
@@ -156,9 +157,11 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
   async function addMarker() {
     setAdding(true);
     try {
+      // New markers start on a sensible location (Kathmandu) instead of (0,0)
+      // which would plot an ocean point on the public globe.
       const data = await adminFetch<{ marker: MarkerRow }>("/api/admin/globe", {
         method: "POST",
-        body: JSON.stringify({ name: "New region", lat: 0, lng: 0, metric: "", type: "Hospital" }),
+        body: JSON.stringify({ name: "New region", lat: 27.7, lng: 85.3, metric: "", type: "Hospital" }),
       });
       setRows((prev) => [...prev, data.marker]);
       setDrafts((prev) => [...prev, toDraft(data.marker)]);
@@ -231,6 +234,31 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
     }
   }
 
+  /** Toggle the default/focus country shown highlighted on the public globe. */
+  async function toggleDefault(row: MarkerRow) {
+    const next = !row.isHighlighted;
+    const before = rows;
+    // Optimistic: exactly one highlighted row at a time.
+    setRows((prev) =>
+      prev.map((r) => (r.id === row.id ? { ...r, isHighlighted: next } : next ? { ...r, isHighlighted: false } : r))
+    );
+    try {
+      await adminFetch(`/api/admin/globe/${row.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ isHighlighted: next }),
+      });
+      toast({
+        title: next ? "Default country updated" : "Default country cleared",
+        description: next
+          ? `"${row.name}" is now highlighted and focused on the public globe.`
+          : "The public globe no longer highlights a default country.",
+      });
+    } catch (err) {
+      setRows(before);
+      toast({ title: "Could not update default country", description: (err as Error).message, variant: "destructive" });
+    }
+  }
+
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   const selectedDraft = drafts.find((d) => d.id === selectedId) ?? null;
   const selectedMarker = selected
@@ -242,6 +270,7 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
 
   const hospitalCount = rows.filter((r) => r.type === "Hospital").length;
   const partnerCount = rows.filter((r) => r.type === "Partner").length;
+  const defaultRow = rows.find((r) => r.isHighlighted) ?? null;
 
   return (
     <div className="min-w-0">
@@ -258,6 +287,7 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
 
       <p className="mb-4 text-sm text-muted-foreground" role="status">
         {rows.length} markers — {hospitalCount} hospitals, {partnerCount} partners.
+        {defaultRow ? ` Default country: ${defaultRow.name}.` : " No default country set."}
       </p>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
@@ -302,7 +332,7 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
                             <TableHead className="w-32">Metric</TableHead>
                             <TableHead className="w-32">Type</TableHead>
                             <TableHead className="w-32">Status</TableHead>
-                            <TableHead className="w-28 text-right">Actions</TableHead>
+                            <TableHead className="w-32 text-right">Actions</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -313,6 +343,7 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
                               <MarkerTableRow
                                 key={row.id}
                                 draft={draft}
+                                isHighlighted={row.isHighlighted}
                                 order={rows.findIndex((r) => r.id === row.id)}
                                 total={rows.length}
                                 selected={selectedId === row.id}
@@ -323,6 +354,7 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
                                 onMoveUp={() => moveRow(row.id, -1)}
                                 onMoveDown={() => moveRow(row.id, 1)}
                                 onDelete={() => setDeleteId(row.id)}
+                                onToggleDefault={() => void toggleDefault(row)}
                               />
                             );
                           })}
@@ -356,6 +388,7 @@ export function GlobeManager({ initialMarkers }: { initialMarkers: MarkerRow[] }
 
 function MarkerTableRow({
   draft,
+  isHighlighted,
   order,
   total,
   selected,
@@ -366,8 +399,10 @@ function MarkerTableRow({
   onMoveUp,
   onMoveDown,
   onDelete,
+  onToggleDefault,
 }: {
   draft: MarkerDraft;
+  isHighlighted: boolean;
   order: number;
   total: number;
   selected: boolean;
@@ -378,6 +413,7 @@ function MarkerTableRow({
   onMoveUp: () => void;
   onMoveDown: () => void;
   onDelete: () => void;
+  onToggleDefault: () => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: draft.id });
@@ -493,6 +529,17 @@ function MarkerTableRow({
 
       <TableCell className="text-right">
         <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleDefault}
+            aria-pressed={isHighlighted}
+            aria-label={isHighlighted ? `Clear ${draft.name} as default country` : `Set ${draft.name} as default country`}
+            title={isHighlighted ? "Default country (click to clear)" : "Set as default country"}
+            className={isHighlighted ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground hover:text-amber-500"}
+          >
+            <Star className="h-4 w-4" fill={isHighlighted ? "currentColor" : "none"} aria-hidden />
+          </Button>
           <Button
             variant={selected ? "default" : "ghost"}
             size="icon"

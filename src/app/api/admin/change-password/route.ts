@@ -5,7 +5,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
-import { clientIp } from "@/lib/rate-limit";
+import { assertSameOrigin } from "@/lib/api-helpers";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 const schema = z.object({
   currentPassword: z.string().min(1, "Current password is required").max(200),
@@ -19,9 +20,20 @@ const schema = z.object({
 
 /** Change the signed-in user's own password. */
 export async function POST(request: Request) {
+  assertSameOrigin(request); // CSRF guard — must run first
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  // Throttle attempts so the current password cannot be brute-forced.
+  const ip = clientIp(request);
+  const limit = await rateLimit(`change-password:${session.user.id}`, 10, 600);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many attempts. Try again in a few minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+    );
   }
 
   let payload: unknown;
@@ -62,7 +74,7 @@ export async function POST(request: Request) {
       action: "PASSWORD_CHANGED",
       entity: "User",
       entityId: user.id,
-      ip: clientIp(request),
+      ip,
     });
 
     return NextResponse.json({ ok: true });

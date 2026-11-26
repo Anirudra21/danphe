@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { requirePermission, handleApiError, assertSameOrigin, parseBody, ApiError } from "@/lib/api-helpers";
+import { clientIp } from "@/lib/rate-limit";
 import { ROLES, type Role } from "@/lib/rbac";
 
 /**
@@ -70,6 +71,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       entityId: id,
       before: { name: before.name, role: before.role, active: before.active, mustResetPassword: before.mustResetPassword },
       after: { name: after.name, role: after.role, active: after.active, mustResetPassword: after.mustResetPassword },
+      ip: clientIp(request),
     });
 
     return NextResponse.json({

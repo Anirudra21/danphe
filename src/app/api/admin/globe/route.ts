@@ -15,7 +15,8 @@ import { serializeMarker } from "@/components/admin/globe/shared";
 /**
  * GET  /api/admin/globe — all markers ordered (content:read)
  * POST /api/admin/globe — create marker (content:write)
- *        { name 2-80, lat -90..90, lng -180..180, metric? <= 50, type Hospital|Partner }
+ *        { name 2-80, lat -90..90, lng -180..180, metric? <= 50, type Hospital|Partner,
+ *          isHighlighted? boolean — the default/focus country on the public globe }
  */
 
 const markerSchema = z.object({
@@ -27,6 +28,7 @@ const markerSchema = z.object({
     .max(180, "Longitude must be between -180 and 180"),
   metric: z.string().trim().max(50, "Metric is limited to 50 characters").optional().default(""),
   type: z.enum(["Hospital", "Partner"]),
+  isHighlighted: z.boolean().optional().default(false),
 });
 
 export async function GET(request: Request) {
@@ -46,6 +48,10 @@ export async function POST(request: Request) {
     const body = await parseBody(request, markerSchema);
 
     const last = await db.globeMarker.findFirst({ orderBy: { order: "desc" }, select: { order: true } });
+    if (body.isHighlighted) {
+      // Only one default/focus country at a time.
+      await db.globeMarker.updateMany({ where: { isHighlighted: true }, data: { isHighlighted: false } });
+    }
     const marker = await db.globeMarker.create({
       data: {
         name: body.name,
@@ -53,6 +59,7 @@ export async function POST(request: Request) {
         lng: body.lng,
         metric: body.metric,
         type: body.type,
+        isHighlighted: body.isHighlighted,
         order: (last?.order ?? -1) + 1,
       },
     });

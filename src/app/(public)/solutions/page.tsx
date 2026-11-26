@@ -6,6 +6,7 @@ import { ModuleGrid } from "@/components/solutions/module-grid";
 import { getAdditionalModules, getModules, getPlans } from "@/lib/content";
 
 export const metadata: Metadata = {
+  title: "Solutions — HIMS with EMR Modules",
   description:
     "Explore Danphe Health HIMS modules: Patient Administration, OPD, IPD, OT, SSF, Pathology, Pharmacy, Inventory and Queue Management — plus radiology, finance, HR, emergency, telehealth and insurance modules.",
   alternates: { canonical: "/solutions" },

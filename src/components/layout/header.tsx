@@ -6,22 +6,31 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, Phone, Facebook, Instagram, Linkedin, Youtube, Menu, X } from "lucide-react";
-import { DRAWER_LINKS, SITE } from "@/data/site";
+import { DRAWER_LINKS, SITE, type SocialLink } from "@/data/site";
 
 const SOCIAL_ICONS = { facebook: Facebook, instagram: Instagram, linkedin: Linkedin, youtube: Youtube } as const;
 
-function SocialLinks({ light }: { light?: boolean }) {
+/** Admin-editable contact/social settings passed from the public layout. */
+interface HeaderSettings {
+  email?: string;
+  phone?: string;
+  phoneDisplay?: string;
+  socials?: SocialLink[];
+}
+
+function SocialLinks({ socials, light }: { socials: readonly SocialLink[]; light?: boolean }) {
   const cls = light ? "text-white/70 hover:text-white" : "text-danphe-text-light hover:text-danphe-accent";
   return (
     <div className="flex items-center gap-2">
-      {SITE.socials.map((s) => {
+      {socials.map((s) => {
         const Icon = SOCIAL_ICONS[s.icon];
+        // Dead links ("#") stay on-page instead of opening a blank tab.
+        const external = s.href && s.href !== "#";
         return (
           <a
             key={s.label}
             href={s.href}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
             aria-label={s.label}
             className={`transition-colors ${cls}`}
           >
@@ -33,7 +42,11 @@ function SocialLinks({ light }: { light?: boolean }) {
   );
 }
 
-export function Header() {
+export function Header({ settings }: { settings?: HeaderSettings }) {
+  const email = settings?.email ?? SITE.email;
+  const phone = settings?.phone ?? SITE.phone;
+  const phoneDisplay = settings?.phoneDisplay ?? SITE.phoneDisplay;
+  const socials: readonly SocialLink[] = settings?.socials ?? SITE.socials;
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [atTop, setAtTop] = useState(true);
@@ -134,23 +147,23 @@ export function Header() {
           {/* Desktop utility bar (email, phone, socials, CTA) */}
           <div className="hidden items-center gap-4 lg:flex">
             <a
-              href={`mailto:${SITE.email}`}
+              href={`mailto:${email}`}
               className={`flex items-center gap-1.5 text-sm transition-colors ${topBarText}`}
               aria-label="Email Danphe Health"
             >
               <Mail className="h-3.5 w-3.5" aria-hidden />
-              <span>{SITE.email}</span>
+              <span>{email}</span>
             </a>
             <a
-              href={`tel:${SITE.phone}`}
+              href={`tel:${phone}`}
               className={`flex items-center gap-1.5 text-sm transition-colors ${topBarText}`}
               aria-label="Call Danphe Health"
             >
               <Phone className="h-3.5 w-3.5" aria-hidden />
-              <span>{SITE.phoneDisplay}</span>
+              <span>{phoneDisplay}</span>
             </a>
             <div className={`h-5 w-px transition-colors duration-300 ${onDark ? "bg-white/20" : "bg-danphe-border"}`} />
-            <SocialLinks light={onDark} />
+            <SocialLinks socials={socials} light={onDark} />
             <Link
               className="rounded-full bg-danphe-accent px-5 py-2.5 text-sm font-semibold text-white shadow-glow-accent transition-all hover:bg-danphe-accent-light hover:shadow-lg"
               href="/schedule-a-demo"
@@ -239,20 +252,20 @@ export function Header() {
               <div className="border-t border-white/10 p-5">
                 <div className="mb-4 flex flex-col gap-2 text-sm text-white/60">
                   <a
-                    href={`mailto:${SITE.email}`}
+                    href={`mailto:${email}`}
                     className="flex items-center gap-2 transition-colors hover:text-danphe-accent-light"
                   >
-                    <Mail className="h-4 w-4" aria-hidden /> {SITE.email}
+                    <Mail className="h-4 w-4" aria-hidden /> {email}
                   </a>
                   <a
-                    href={`tel:${SITE.phone}`}
+                    href={`tel:${phone}`}
                     className="flex items-center gap-2 transition-colors hover:text-danphe-accent-light"
                   >
-                    <Phone className="h-4 w-4" aria-hidden /> {SITE.phoneDisplay}
+                    <Phone className="h-4 w-4" aria-hidden /> {phoneDisplay}
                   </a>
                 </div>
                 <div className="mb-4 flex items-center gap-3">
-                  <SocialLinks light />
+                  <SocialLinks socials={socials} light />
                 </div>
                 <Link
                   href="/schedule-a-demo"

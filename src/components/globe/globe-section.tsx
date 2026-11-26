@@ -1,11 +1,25 @@
 "use client";
 
 import { useRef } from "react";
+import dynamic from "next/dynamic";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { MapPin, Globe as GlobeIcon } from "lucide-react";
-import { Globe3D } from "./globe-3d";
 import { GLOBE_COUNTRIES, type GlobeCountry } from "@/data/countries";
 import { CountUp } from "@/components/shared/count-up";
+
+// three.js (~150 KB gz) is code-split and only fetched when the section
+// scrolls into view - it never lands in the homepage first-load bundle.
+const Globe3D = dynamic(
+  () => import("./globe-3d").then((m) => m.Globe3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[300px] w-full max-w-[460px] items-center justify-center sm:h-[360px] md:h-[420px] lg:h-[460px]">
+        <div className="h-40 w-40 animate-pulse rounded-full bg-gradient-to-br from-danphe-primary/20 to-danphe-accent/20" />
+      </div>
+    ),
+  }
+);
 
 export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
   const reduced = useReducedMotion();
@@ -13,12 +27,18 @@ export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
   const inView = useInView(sectionRef, { once: true, margin: "-50px" });
 
   const LIST = countries ?? GLOBE_COUNTRIES;
-  const NEPAL = LIST.find((c) => c.name === "Nepal") ?? LIST[0]!;
-  const regions = LIST.map(({ name, metric }) => ({ name, metric }));
+  // Default/focus country comes from the admin panel (GlobeMarker.isHighlighted).
+  const HQ = LIST.find((c) => c.highlighted) ?? LIST[0];
+  const regions = LIST.map(({ name, metric, highlighted }) => ({ name, metric, highlighted }));
   const sorted = [...regions].sort((a, b) => {
     const num = (s: string) => parseInt(s.replace(/\D/g, ""), 10) || 0;
     return num(b.metric) - num(a.metric);
   });
+  // Total hospitals & partners derived from the markers (was hardcoded 100).
+  const totalInstitutions = LIST.reduce(
+    (sum, c) => sum + (parseInt(c.metric.replace(/\D/g, ""), 10) || 0),
+    0
+  );
 
   return (
     <section ref={sectionRef} className="relative overflow-hidden bg-white py-16 md:py-24" aria-label="Trusted Across Borders">
@@ -47,20 +67,24 @@ export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
             animate={inView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
-            {/* Nepal HQ card */}
-            <div className="glass rounded-2xl border border-danphe-accent/10 p-5 shadow-premium">
-              <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-danphe-accent/10">
-                  <MapPin className="h-5 w-5 text-danphe-accent" aria-hidden />
+            {/* Default country card (admin-configured) */}
+            {HQ ? (
+              <div className="glass rounded-2xl border border-danphe-accent/10 p-5 shadow-premium">
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-danphe-accent/10">
+                    <MapPin className="h-5 w-5 text-danphe-accent" aria-hidden />
+                  </div>
+                  <div>
+                    <h3 className="font-heading text-base font-semibold text-danphe-primary">{HQ.name}</h3>
+                    <p className="text-[11px] font-medium text-danphe-accent">
+                      {HQ.highlighted ? "Headquarters" : "Key Region"}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-heading text-base font-semibold text-danphe-primary">Nepal</h3>
-                  <p className="text-[11px] font-medium text-danphe-accent">Headquarters</p>
-                </div>
+                <p className="font-heading text-2xl font-bold text-danphe-primary">{HQ.metric}</p>
+                <p className="mt-1 text-[11px] text-danphe-text/50">Hospitals &amp; Health Institutions</p>
               </div>
-              <p className="font-heading text-2xl font-bold text-danphe-primary">{NEPAL.metric}</p>
-              <p className="mt-1 text-[11px] text-danphe-text/50">Hospitals &amp; Health Institutions</p>
-            </div>
+            ) : null}
 
             {/* Global reach card */}
             <div className="glass rounded-2xl p-5 shadow-premium">
@@ -79,7 +103,7 @@ export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
                 </div>
                 <div>
                   <p className="font-heading text-2xl font-bold text-danphe-primary">
-                    <CountUp end={100} duration={2000} suffix="+" />
+                    <CountUp end={Math.max(totalInstitutions, 1)} duration={2000} suffix="+" />
                   </p>
                   <p className="text-[11px] text-danphe-text/70">Hospitals &amp; Partners</p>
                 </div>
@@ -100,7 +124,7 @@ export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
                     <div className="flex items-center gap-2.5">
                       <span
                         className={`h-2 w-2 rounded-full ${
-                          r.name === "Nepal"
+                          r.highlighted
                             ? "bg-danphe-accent shadow-[0_0_8px_rgba(13,148,136,0.6)]"
                             : "bg-danphe-accent/40"
                         }`}
@@ -127,7 +151,11 @@ export function GlobeSection({ countries }: { countries?: GlobeCountry[] }) {
             transition={{ duration: 0.7 }}
             data-globe-container
           >
-            <Globe3D countries={LIST} />
+            {inView ? <Globe3D countries={LIST} /> : (
+              <div className="flex h-[300px] w-full max-w-[460px] items-center justify-center sm:h-[360px] md:h-[420px] lg:h-[460px]">
+                <div className="h-40 w-40 animate-pulse rounded-full bg-gradient-to-br from-danphe-primary/20 to-danphe-accent/20" />
+              </div>
+            )}
           </motion.div>
         </div>
       </div>

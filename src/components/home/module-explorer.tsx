@@ -17,6 +17,12 @@ const FILTERS = ["All", "Clinical", "Administrative", "Support"] as const;
 type Filter = (typeof FILTERS)[number];
 
 /** Interactive tabbed module explorer with animated detail panel. */
+/** Descriptions may carry rich-text HTML (admin editor); the explorer panel
+ * shows them as plain text (the solution detail page renders the full HTML). */
+function stripTags(html: string): string {
+  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+
 export function ModuleExplorer({ modules }: { modules?: Module[] }) {
   const reduced = useReducedMotion();
   const MODULE_LIST = modules ?? MODULES;
@@ -72,7 +78,14 @@ export function ModuleExplorer({ modules }: { modules?: Module[] }) {
               key={f}
               role="tab"
               aria-selected={filter === f}
-              onClick={() => setFilter(f)}
+              onClick={() => {
+                setFilter(f);
+                // Keep the grid and the detail panel in sync: select the first
+                // module of the newly filtered list.
+                const nextList = MODULE_LIST.filter((m) => f === "All" || CATEGORIES[f]?.includes(m.title));
+                const first = nextList[0];
+                if (first) setActive(MODULE_LIST.findIndex((m) => m.slug === first.slug));
+              }}
               className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 ${
                 filter === f
                   ? "bg-danphe-accent text-white shadow-sm"
@@ -157,7 +170,7 @@ export function ModuleExplorer({ modules }: { modules?: Module[] }) {
                   <h3 className="font-heading mb-4 text-xl font-bold text-danphe-primary sm:text-2xl md:text-3xl">
                     {activeModule.tagline}
                   </h3>
-                  <p className="mb-6 leading-relaxed text-danphe-text-light">{activeModule.description}</p>
+                  <p className="mb-6 leading-relaxed text-danphe-text-light">{stripTags(activeModule.description)}</p>
 
                   <div className="mb-6">
                     <h4 className="mb-3 text-xs font-semibold tracking-wider text-danphe-primary/70 uppercase">

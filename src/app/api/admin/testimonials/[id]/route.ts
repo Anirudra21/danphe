@@ -24,7 +24,7 @@ const updateSchema = z
     quote: z.string().trim().min(5, "Quote must be at least 5 characters").max(1000).optional(),
     name: z.string().trim().min(2, "Name must be at least 2 characters").max(150).optional(),
     organization: z.string().trim().max(150).optional(),
-    logoPath: z.string().trim().min(1).max(500).nullable().optional(),
+    logoPath: z.string().trim().max(500).nullable().optional(),
     active: z.boolean().optional(),
   })
   .refine(
