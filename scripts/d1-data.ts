@@ -40,6 +40,13 @@ if (action === "import") {
     throw new Error("Run `bun run db:d1:export` before importing.");
   }
 
+  const exportedDigest = readFileSync(importFile, "utf8").match(
+    /^-- source-data-sha256: ([a-f0-9]{64})$/m,
+  )?.[1];
+  if (!exportedDigest || readSourceDigest() !== exportedDigest) {
+    throw new Error("Data export checksum does not match the selected source database.");
+  }
+
   const existingCounts = readCounts();
   const populated = Object.entries(existingCounts).filter(([, count]) => count !== 0);
   if (populated.length > 0) {
@@ -56,7 +63,7 @@ if (action === "import") {
     "--file",
     importFile,
     "--json",
-  ]);
+  ], false);
 }
 
 const counts = readCounts();
@@ -82,17 +89,9 @@ if (foreignKeyRows.length > 0) {
   throw new Error(`D1 has ${foreignKeyRows.length} foreign-key violation(s).`);
 }
 
-const exportContents = readFileSync(importFile, "utf8");
-const expectedDigest = exportContents.match(/^-- source-data-sha256: ([a-f0-9]{64})$/m)?.[1];
-if (!expectedDigest) {
-  throw new Error("Data export is missing its source checksum.");
-}
-const liveSourceDigest = readSourceDigest();
-if (liveSourceDigest !== expectedDigest) {
-  throw new Error("The selected source database changed after its export was created.");
-}
+const sourceDigest = readSourceDigest();
 const targetDigest = readTargetDigest();
-if (targetDigest !== expectedDigest) {
+if (targetDigest !== sourceDigest) {
   throw new Error("D1 data checksum does not match the selected source database.");
 }
 
@@ -182,7 +181,7 @@ function readTargetDigest() {
   return digestTables(tableDigests);
 }
 
-function runWrangler(args: string[]) {
+function runWrangler(args: string[], expectJson = true) {
   const processResult = spawnSync(
     process.execPath,
     ["x", "wrangler", ...args],
@@ -193,6 +192,8 @@ function runWrangler(args: string[]) {
       `Wrangler D1 command failed${processResult.status === null ? "" : ` with exit code ${processResult.status}`}.`,
     );
   }
+
+  if (!expectJson) return [];
 
   let result: WranglerResult[];
   try {
