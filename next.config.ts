@@ -31,7 +31,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   // The sandbox preview proxy serves the dev server from a different origin.
-  allowedDevOrigins: ["*.space-z.ai"],
+  allowedDevOrigins: [],
   // The sandbox host has ~3.9GB RAM. Turbopack's in-memory compilation cache
   // grows with every compiled route and previously pushed the next-server
   // process to 1.5-3GB RSS, which triggered the kernel OOM killer (the
