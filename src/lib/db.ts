@@ -8,9 +8,15 @@ const globalForPrisma = globalThis as unknown as {
 }
 
 function createLocalClient() {
-  return new PrismaClient({
-    log: process.env.NODE_ENV === 'production' ? ['error'] : ['error', 'warn'],
-  })
+  const log: ('error' | 'warn')[] =
+    process.env.NODE_ENV === 'production' ? ['error'] : ['error', 'warn']
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return new PrismaClient({
+      datasources: { db: { url: 'file:../db/custom.db' } },
+      log,
+    })
+  }
+  return new PrismaClient({ log })
 }
 
 function getClient() {

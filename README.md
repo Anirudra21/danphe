@@ -259,6 +259,9 @@ The existing media uploader writes files to `public/uploads` with local
 filesystem APIs and `sharp`. Workers do not provide persistent writable local
 storage, so without R2 or another durable media store, upload/delete operations
 are not production-ready; deployed static assets remain available.
+During Next.js build-time rendering, Prisma reads the selected
+`db/custom.db` source so prerendered pages match the migrated records; make that
+file available to the build. The existing `.env` file is not rewritten.
 
 To migrate the selected repository database into local D1 for testing:
 
