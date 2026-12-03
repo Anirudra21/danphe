@@ -247,10 +247,18 @@ migration adds OpenNext's D1 tag-revalidation table. Do not run `db:push` or
 
 The OpenNext incremental cache uses Cloudflare KV (not R2), tag invalidations
 are recorded in D1, and a Durable Object queue handles time-based revalidation.
-KV is eventually consistent, so refreshed cache entries may take time to
-propagate globally. Prisma's D1 adapter does not provide transactions; the
-application's current multi-statement writes use D1 `batch()` calls to retain
-atomicity. Avoid adding Prisma `$transaction` calls for D1 operations.
+OpenNext supports KV without R2, but its guidance does not recommend KV for ISR
+because it is eventually consistent: cache updates can take time to propagate,
+so there is no strongly consistent shared cache across locations. On-demand
+tag/path invalidation remains enabled through D1. Prisma's D1 adapter does not
+provide transactions; the application's current multi-statement writes use D1
+`batch()` calls to retain atomicity. Avoid adding Prisma `$transaction` calls
+for D1 operations.
+
+The existing media uploader writes files to `public/uploads` with local
+filesystem APIs and `sharp`. Workers do not provide persistent writable local
+storage, so without R2 or another durable media store, upload/delete operations
+are not production-ready; deployed static assets remain available.
 
 To migrate the selected repository database into local D1 for testing:
 
@@ -260,19 +268,25 @@ bun run db:d1:verify-schema
 bun run db:d1:migrate:local
 bun run db:d1:export
 bun run db:d1:import:local
+bun run db:d1:verify:local
 bun run preview
 ```
 
 `db:d1:export` reads `db/custom.db` read-only and writes a temporary,
 git-ignored data-only SQL file. It refuses to export unless the source still
-has 25 tables and 372 records, passes SQLite integrity checks, and has no
-foreign-key violations. Keep `db/custom.db` and its backups as source backups.
+matches the inspected per-table counts (25 tables, 372 records), passes SQLite
+integrity checks, and has no foreign-key violations. Import refuses to write
+into populated application tables. Verification checks every table count,
+source-data checksum, and foreign-key constraint. Keep `db/custom.db` and its
+backups as source backups.
 
 After local verification, the remote database migration uses:
 
 ```bash
+bun run db:d1:verify-schema
 bun run db:d1:migrate:remote
 bun run db:d1:import:remote
+bun run db:d1:verify:remote
 ```
 
 These commands migrate D1 data/schema but do not deploy the Worker. Set runtime

@@ -46,6 +46,8 @@ export async function POST(request: Request) {
     }
 
     const user = await db.user.findUnique({ where: { id: record.userId } });
+    if (!user) throw new Error("Password reset token references a missing user");
+
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
     const updatedAt = new Date().toISOString();
     await runD1Batch([
@@ -57,14 +59,11 @@ export async function POST(request: Request) {
         sql: 'UPDATE "PasswordResetToken" SET "usedAt" = ? WHERE "id" = ?',
         params: [updatedAt, record.id],
       },
+      {
+        sql: 'DELETE FROM "LoginAttempt" WHERE "email" = ? AND "success" = 0',
+        params: [user.email],
+      },
     ]);
-
-    // Clear failed-login attempts so the fresh password is not locked out.
-    if (user) {
-      await db.loginAttempt
-        .deleteMany({ where: { email: user.email, success: false } })
-        .catch(() => null);
-    }
 
     await writeAudit({
       actorId: record.userId,
