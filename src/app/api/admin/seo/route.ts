@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import {
   assertSameOrigin,
   clientIp,
@@ -147,10 +148,12 @@ export async function PUT(request: Request) {
       before[key] = row?.value ?? "";
     }
 
-    await db.$transaction(
-      Object.entries(updates).map(([key, value]) =>
-        db.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } })
-      )
+    const updatedAt = new Date().toISOString();
+    await runD1Batch(
+      Object.entries(updates).map(([key, value]) => ({
+        sql: 'INSERT INTO "SiteSetting" ("key", "value", "updatedAt") VALUES (?, ?, ?) ON CONFLICT("key") DO UPDATE SET "value" = excluded."value", "updatedAt" = excluded."updatedAt"',
+        params: [key, value, updatedAt],
+      })),
     );
 
     await writeAudit({

@@ -16,6 +16,8 @@ node_modules
 # next.js
 /.next/
 /out/
+/.open-next/
+/.wrangler/
 
 # production
 /build
@@ -53,3 +55,4 @@ prompt
 server.log
 # Skills directory
 /skills/public/uploads/
+/db/d1-data-import.sql

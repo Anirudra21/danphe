@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import { writeAudit } from "@/lib/audit";
 import { clientIp } from "@/lib/rate-limit";
 
@@ -46,15 +47,16 @@ export async function POST(request: Request) {
 
     const user = await db.user.findUnique({ where: { id: record.userId } });
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
-    await db.$transaction([
-      db.user.update({
-        where: { id: record.userId },
-        data: { passwordHash, mustResetPassword: false },
-      }),
-      db.passwordResetToken.update({
-        where: { id: record.id },
-        data: { usedAt: new Date() },
-      }),
+    const updatedAt = new Date().toISOString();
+    await runD1Batch([
+      {
+        sql: 'UPDATE "User" SET "passwordHash" = ?, "mustResetPassword" = 0, "updatedAt" = ? WHERE "id" = ?',
+        params: [passwordHash, updatedAt, record.userId],
+      },
+      {
+        sql: 'UPDATE "PasswordResetToken" SET "usedAt" = ? WHERE "id" = ?',
+        params: [updatedAt, record.id],
+      },
     ]);
 
     // Clear failed-login attempts so the fresh password is not locked out.

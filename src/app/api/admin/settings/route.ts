@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import { writeAudit } from "@/lib/audit";
 import { emailConfigured } from "@/lib/email";
 import { requirePermission, handleApiError, assertSameOrigin, parseBody } from "@/lib/api-helpers";
@@ -59,10 +60,12 @@ export async function PUT(request: Request) {
     const before = toPayload(await db.siteSetting.findMany());
     const values = settingsToValues(payload);
 
-    await db.$transaction(
-      Object.entries(values).map(([key, value]) =>
-        db.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } })
-      )
+    const updatedAt = new Date().toISOString();
+    await runD1Batch(
+      Object.entries(values).map(([key, value]) => ({
+        sql: 'INSERT INTO "SiteSetting" ("key", "value", "updatedAt") VALUES (?, ?, ?) ON CONFLICT("key") DO UPDATE SET "value" = excluded."value", "updatedAt" = excluded."updatedAt"',
+        params: [key, value, updatedAt],
+      })),
     );
 
     await writeAudit({

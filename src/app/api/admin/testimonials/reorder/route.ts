@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import {
   ApiError,
   assertSameOrigin,
@@ -35,10 +36,11 @@ export async function PATCH(request: Request) {
       throw new ApiError(422, "One or more testimonials no longer exist", "VALIDATION");
     }
 
-    await db.$transaction(
-      body.ids.map((id, index) =>
-        db.testimonial.update({ where: { id }, data: { order: index } })
-      )
+    await runD1Batch(
+      body.ids.map((id, index) => ({
+        sql: 'UPDATE "Testimonial" SET "order" = ? WHERE "id" = ?',
+        params: [index, id],
+      })),
     );
 
     await writeAudit({

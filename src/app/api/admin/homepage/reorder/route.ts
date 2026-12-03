@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import {
   ApiError,
   assertSameOrigin,
@@ -38,10 +39,11 @@ export async function PATCH(request: Request) {
     }
 
     const before = rows.filter((r) => body.keys.includes(r.key)).map((r) => ({ key: r.key, order: r.order }));
-    await db.$transaction(
-      body.keys.map((key, index) =>
-        db.homeSection.update({ where: { key }, data: { order: index } })
-      )
+    await runD1Batch(
+      body.keys.map((key, index) => ({
+        sql: 'UPDATE "HomeSection" SET "order" = ? WHERE "key" = ?',
+        params: [index, key],
+      })),
     );
 
     await writeAudit({

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import {
   ApiError,
   assertSameOrigin,
@@ -36,8 +37,11 @@ export async function PATCH(request: Request) {
     }
 
     const before = existing.map((c) => ({ id: c.id, order: c.order }));
-    await db.$transaction(
-      body.ids.map((id, index) => db.client.update({ where: { id }, data: { order: index } }))
+    await runD1Batch(
+      body.ids.map((id, index) => ({
+        sql: 'UPDATE "Client" SET "order" = ? WHERE "id" = ?',
+        params: [index, id],
+      })),
     );
 
     await writeAudit({

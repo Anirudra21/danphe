@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { runD1Batch } from "@/lib/d1-batch";
 import {
   ApiError,
   assertSameOrigin,
@@ -129,47 +130,56 @@ async function updateModule(request: Request, id: string) {
 
   const faqsProvided = body.faqs;
 
-  const updated = await db.$transaction(async (tx) => {
-    const row = await tx.module.update({
-      where: { id },
-      data: {
-        title: validated.data.title,
-        slug: validated.data.slug,
-        category: validated.data.category,
-        tagline: validated.data.tagline,
+  const updatedAt = new Date().toISOString();
+  const statements = [
+    {
+      sql: 'UPDATE "Module" SET "title" = ?, "slug" = ?, "category" = ?, "tagline" = ?, "description" = ?, "descriptionText" = ?, "features" = ?, "keyFeatures" = ?, "iconPath" = ?, "imagePath" = ?, "imageAlt" = ?, "seoTitle" = ?, "seoDescription" = ?, "published" = ?, "order" = ?, "updatedAt" = ? WHERE "id" = ?',
+      params: [
+        validated.data.title,
+        validated.data.slug,
+        validated.data.category,
+        validated.data.tagline,
         description,
-        descriptionText: descriptionTextOf(description),
-        features: JSON.stringify(features),
-        keyFeatures: JSON.stringify(validated.data.keyFeatures.filter((k) => features.includes(k))),
-        iconPath: validated.data.iconPath,
-        imagePath: validated.data.imagePath,
-        imageAlt: validated.data.imageAlt,
-        seoTitle: validated.data.seoTitle || null,
-        seoDescription: validated.data.seoDescription || null,
-        published: validated.data.published,
+        descriptionTextOf(description),
+        JSON.stringify(features),
+        JSON.stringify(validated.data.keyFeatures.filter((key) => features.includes(key))),
+        validated.data.iconPath,
+        validated.data.imagePath,
+        validated.data.imageAlt,
+        validated.data.seoTitle || null,
+        validated.data.seoDescription || null,
+        Number(validated.data.published),
         order,
-      },
-    });
+        updatedAt,
+        id,
+      ],
+    },
+  ];
 
-    // Replace-all semantics for the module-scoped FAQs. Deleting by the OLD
-    // slug and creating under the NEW slug keeps FAQs attached when the slug
-    // changes.
-    if (faqsProvided !== undefined) {
-      await tx.faq.deleteMany({ where: { scope: "MODULE", moduleSlug: existing.slug } });
-      if (faqsProvided.length > 0) {
-        await tx.faq.createMany({
-          data: faqsProvided.map((f, i) => ({
-            question: f.question,
-            answer: f.answer,
-            scope: "MODULE",
-            moduleSlug: row.slug,
-            order: i,
-          })),
-        });
-      }
+  if (faqsProvided !== undefined) {
+    statements.push({
+      sql: 'DELETE FROM "Faq" WHERE "scope" = ? AND "moduleSlug" = ?',
+      params: ["MODULE", existing.slug],
+    });
+    for (const [index, faq] of faqsProvided.entries()) {
+      statements.push({
+        sql: 'INSERT INTO "Faq" ("id", "question", "answer", "scope", "moduleSlug", "order", "createdAt", "updatedAt") VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        params: [
+          crypto.randomUUID(),
+          faq.question,
+          faq.answer,
+          "MODULE",
+          validated.data.slug,
+          index,
+          updatedAt,
+          updatedAt,
+        ],
+      });
     }
-    return row;
-  });
+  }
+
+  await runD1Batch(statements);
+  const updated = await db.module.findUniqueOrThrow({ where: { id } });
 
   const faqRows = await db.faq.findMany({
     where: { scope: "MODULE", moduleSlug: updated.slug },
@@ -228,9 +238,15 @@ export async function DELETE(request: Request, { params }: Ctx) {
       where: { scope: "MODULE", moduleSlug: existing.slug },
     });
 
-    await db.$transaction([
-      db.faq.deleteMany({ where: { scope: "MODULE", moduleSlug: existing.slug } }),
-      db.module.delete({ where: { id } }),
+    await runD1Batch([
+      {
+        sql: 'DELETE FROM "Faq" WHERE "scope" = ? AND "moduleSlug" = ?',
+        params: ["MODULE", existing.slug],
+      },
+      {
+        sql: 'DELETE FROM "Module" WHERE "id" = ?',
+        params: [id],
+      },
     ]);
 
     await writeAudit({
