@@ -1,7 +1,8 @@
+
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "danphe",
-  "main": "./worker.js",
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-03",
   "compatibility_flags": [
     "nodejs_compat"
